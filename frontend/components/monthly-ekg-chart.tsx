@@ -130,7 +130,7 @@ export const MonthlyEKGChart = memo(function MonthlyEKGChart({ matrix, habitCoun
             <span
               key={d}
               className={`absolute text-[8px] leading-none -translate-x-1/2
-                ${isToday ? "text-blue-400 font-bold" : "text-zinc-600"}`}
+                ${isToday ? "text-amber-400 font-bold" : "text-zinc-600"}`}
               style={{ left: `${ptX(i)}%`, top: 2 }}
             >
               {d}

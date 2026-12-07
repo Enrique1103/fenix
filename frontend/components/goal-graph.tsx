@@ -18,16 +18,16 @@ interface Pos { x: number; y: number }
 function nodeTheme(type: "action" | "mindset", dark: boolean) {
   const card  = dark ? "rgba(16,24,50,1)"     : "rgba(255,255,255,1)"
   const cardBorder = dark ? "rgba(71,85,105,0.5)" : "rgba(148,163,184,0.45)"
-  const subtitleColor = dark ? "#475569" : "#94a3b8"
+  const subtitleColor = dark ? "#5E5245" : "#A39684"
   if (type === "action") return {
     card, cardBorder, subtitleColor,
-    accent: dark ? "#f97316" : "#ea580c",
-    title:  dark ? "#fb923c" : "#c2410c",
+    accent: dark ? "#EF9F27" : "#BA7517",
+    title:  dark ? "#F5C26B" : "#633806",
   }
   return {
     card, cardBorder, subtitleColor,
-    accent: dark ? "#8b5cf6" : "#7c3aed",
-    title:  dark ? "#a78bfa" : "#6d28d9",
+    accent: dark ? "#9575A8" : "#7A5C8E",
+    title:  dark ? "#B9A0C9" : "#5E4470",
   }
 }
 
@@ -336,16 +336,16 @@ export function GoalGraph({ goals, onEdit, onComplete, onDelete }: {
             </div>
             <div>
               <p className="text-xs font-semibold text-cyan-300">
-                Conectando: <span style={{ color: isDark ? "#e2e8f0" : "#0f172a" }}>{connectFromGoal?.title}</span>
+                Conectando: <span style={{ color: isDark ? "#F5EFE6" : "#241C15" }}>{connectFromGoal?.title}</span>
               </p>
-              <p className="text-[10px] mt-0.5" style={{ color: isDark ? "#0e7490" : "#0891b2" }}>
+              <p className="text-[10px] mt-0.5" style={{ color: isDark ? "#34B8A0" : "#2A9583" }}>
                 Tocá la meta que debe completarse <strong>antes</strong> que esta
               </p>
             </div>
           </div>
           <button onClick={() => setConnectFrom(null)}
             className="shrink-0 p-1.5 rounded-lg transition-colors"
-            style={{ color: isDark ? "#0e7490" : "#0891b2" }}>
+            style={{ color: isDark ? "#34B8A0" : "#2A9583" }}>
             <X size={14}/>
           </button>
         </div>
@@ -415,7 +415,7 @@ export function GoalGraph({ goals, onEdit, onComplete, onDelete }: {
                 borderTop:    `1px solid ${isSource ? "rgba(6,182,212,0.6)" : isSel ? "rgba(34,197,94,0.5)" : cardBorder}`,
                 borderRight:  `1px solid ${isSource ? "rgba(6,182,212,0.6)" : isSel ? "rgba(34,197,94,0.5)" : cardBorder}`,
                 borderBottom: `1px solid ${isSource ? "rgba(6,182,212,0.6)" : isSel ? "rgba(34,197,94,0.5)" : cardBorder}`,
-                borderLeft:   `3px solid ${isSource ? "#22d3ee" : isSel ? "#22c55e" : accent}`,
+                borderLeft:   `3px solid ${isSource ? "#34B8A0" : isSel ? "#22c55e" : accent}`,
                 borderRadius: "0.75rem",
                 boxShadow,
                 transform: isDragging ? "scale(1.04)" : "scale(1)",
@@ -458,7 +458,7 @@ export function GoalGraph({ goals, onEdit, onComplete, onDelete }: {
                     ? "rgba(6,182,212,0.3)"
                     : isDark ? "rgba(71,85,105,0.2)" : "rgba(148,163,184,0.15)",
                   color: connectFrom === goal.id
-                    ? "#22d3ee"
+                    ? "#34B8A0"
                     : isDark ? "rgba(100,116,139,0.9)" : "rgba(148,163,184,0.9)",
                 }}
                 onPointerDown={e => e.stopPropagation()}
@@ -497,13 +497,13 @@ export function GoalGraph({ goals, onEdit, onComplete, onDelete }: {
                   fill={isDark ? "rgba(34,211,238,0.15)" : "rgba(14,116,144,0.12)"}/>
                 {/* Main junction dot */}
                 <circle cx={cx} cy={cy} r={5}
-                  fill={isDark ? "#22d3ee" : "#0e7490"}
+                  fill={isDark ? "#34B8A0" : "#34B8A0"}
                   stroke={isDark ? "rgba(16,24,50,0.9)" : "rgba(255,255,255,0.9)"}
                   strokeWidth={1.5}/>
               </g>
             ) : (
               <circle key={pt} cx={cx} cy={cy} r={3}
-                fill={isDark ? "#475569" : "#94a3b8"}
+                fill={isDark ? "#5E5245" : "#A39684"}
                 stroke={isDark ? "rgba(16,24,50,0.8)" : "rgba(255,255,255,0.8)"}
                 strokeWidth={1}/>
             )
@@ -575,13 +575,13 @@ export function GoalGraph({ goals, onEdit, onComplete, onDelete }: {
           WebkitBackdropFilter: "blur(16px)",
           whiteSpace: "nowrap",
         }}>
-          <span style={{ fontSize: 12, color: isDark ? "#94a3b8" : "#64748b" }}>
+          <span style={{ fontSize: 12, color: isDark ? "#B5A99A" : "#7A6D5E" }}>
             Conexión eliminada
           </span>
           <button onClick={handleUndo} style={{
             display: "flex", alignItems: "center", gap: 5,
             fontSize: 12, fontWeight: 600,
-            color: "#22d3ee",
+            color: "#34B8A0",
             background: "none", border: "none", cursor: "pointer", padding: 0,
           }}>
             <Undo2 size={12}/> Deshacer
@@ -590,7 +590,7 @@ export function GoalGraph({ goals, onEdit, onComplete, onDelete }: {
           <button onClick={() => { if (undoTimerRef.current) clearTimeout(undoTimerRef.current); setUndoData(null) }}
             style={{
               display: "flex", background: "none", border: "none", cursor: "pointer", padding: 0,
-              color: isDark ? "#475569" : "#94a3b8",
+              color: isDark ? "#5E5245" : "#A39684",
             }}>
             <X size={13}/>
           </button>

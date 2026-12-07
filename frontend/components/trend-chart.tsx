@@ -90,7 +90,7 @@ export const TrendChart = memo(function TrendChart({ data, showAllLabels = false
         {pts.map((p, i) => (
           <circle key={i}
             cx={p.x} cy={p.y} r="2.5"
-            fill="#22c55e" stroke="#09090b" strokeWidth="1.5"
+            fill="#22c55e" stroke="#15110D" strokeWidth="1.5"
             filter="url(#ekgGlow)"
           />
         ))}

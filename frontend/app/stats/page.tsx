@@ -117,7 +117,7 @@ export default function StatsPage() {
               <div className="relative shrink-0" style={{ width: 130, height: 130 }}>
                 <DonutChart
                   data={[stats?.fulfillment_done ?? 0, stats?.fulfillment_rest ?? 0, stats?.fulfillment_failed ?? 0]}
-                  colors={[semanticColor(pct), "#334155", "#ef4444"]}
+                  colors={[semanticColor(pct), "#3A3128", "#ef4444"]}
                   size={130}
                   cutout={0.78}
                 />
@@ -151,7 +151,7 @@ export default function StatsPage() {
                 <div className="relative shrink-0" style={{ width: 90, height: 90 }}>
                   <DonutChart
                     data={[stats?.perfect_days ?? 0, stats?.partial_days ?? 0, stats?.empty_days ?? 0]}
-                    colors={["#22c55e", "#fb923c", "#1e293b"]}
+                    colors={["#22c55e", "#fb923c", "#3A3128"]}
                     size={90}
                     cutout={0.72}
                   />

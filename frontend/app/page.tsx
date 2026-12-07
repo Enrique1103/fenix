@@ -135,8 +135,8 @@ function WeeklyView({
                 const isToday = ds === todayStr
                 return (
                   <div key={i} className="flex flex-col items-center">
-                    <span className={`text-[10px] ${isToday ? "text-blue-400" : "text-zinc-500"}`}>{d}</span>
-                    <span className={`text-xs font-semibold ${isToday ? "text-blue-400" : day ? "text-zinc-300" : "text-zinc-700"}`}>
+                    <span className={`text-[10px] ${isToday ? "text-amber-400" : "text-zinc-500"}`}>{d}</span>
+                    <span className={`text-xs font-semibold ${isToday ? "text-amber-400" : day ? "text-zinc-300" : "text-zinc-700"}`}>
                       {day ?? "·"}
                     </span>
                   </div>
@@ -238,11 +238,11 @@ function MonthlyView({
                 <th
                   key={day}
                   className={`border-b border-zinc-800 w-9 py-1 text-center
-                    ${isToday ? "bg-blue-500/10" : ""}
+                    ${isToday ? "bg-amber-400/10" : ""}
                     ${isMon ? "border-l border-l-zinc-700" : ""}`}
                 >
-                  <div className={`text-[10px] ${isToday ? "text-blue-400" : "text-zinc-600"}`}>{letter}</div>
-                  <div className={`text-xs font-semibold ${isToday ? "text-blue-400" : "text-zinc-300"}`}>{day}</div>
+                  <div className={`text-[10px] ${isToday ? "text-amber-400" : "text-zinc-600"}`}>{letter}</div>
+                  <div className={`text-xs font-semibold ${isToday ? "text-amber-400" : "text-zinc-300"}`}>{day}</div>
                 </th>
               )
             })}
@@ -264,7 +264,7 @@ function MonthlyView({
                   <td
                     key={day}
                     className={`border-b border-slate-700/25 py-1
-                      ${isToday ? "bg-blue-500/5" : ""}
+                      ${isToday ? "bg-amber-400/5" : ""}
                       ${isMon ? "border-l border-l-zinc-700" : ""}`}
                   >
                     <div className="flex justify-center">
@@ -379,12 +379,12 @@ function HabitManagerModal({
               onChange={e => setNewName(e.target.value)}
               onKeyDown={e => { if (e.key === "Enter") handleAdd() }}
               placeholder="Nuevo hábito..."
-              className="flex-1 bg-zinc-800 rounded-xl px-3 py-2 text-sm outline-none placeholder-zinc-500 focus:ring-1 focus:ring-green-500/50"
+              className="flex-1 bg-zinc-800 rounded-xl px-3 py-2 text-sm outline-none placeholder-zinc-500 focus:ring-1 focus:ring-amber-400/50"
             />
             <button
               onClick={handleAdd}
               disabled={!newName.trim()}
-              className="w-9 h-9 bg-green-500 hover:bg-green-400 disabled:opacity-30 rounded-xl flex items-center justify-center transition-colors shrink-0"
+              className="w-9 h-9 bg-amber-400 hover:bg-amber-300 text-zinc-950 disabled:opacity-30 rounded-xl flex items-center justify-center transition-colors shrink-0"
             >
               <Plus size={16} className="text-black"/>
             </button>
@@ -700,7 +700,7 @@ export default function HabitTrackerPage() {
       {/* FAB */}
       <button
         onClick={() => setHabitModal(true)}
-        className="fixed bottom-24 right-4 w-12 h-12 bg-green-500 hover:bg-green-400 active:scale-95 rounded-full flex items-center justify-center shadow-lg shadow-green-500/25 z-30 transition-all"
+        className="fixed bottom-24 right-4 w-12 h-12 bg-amber-400 hover:bg-amber-300 text-zinc-950 active:scale-95 rounded-full flex items-center justify-center shadow-lg shadow-green-500/25 z-30 transition-all"
       >
         <Settings2 size={20} className="text-black"/>
       </button>

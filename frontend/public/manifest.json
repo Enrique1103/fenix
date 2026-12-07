@@ -4,8 +4,8 @@
   "description": "Lo fácil nunca hizo historia",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#09090b",
+  "background_color": "#15110D",
+  "theme_color": "#15110D",
   "icons": [
     { "src": "/fenix-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/fenix-icon.png",     "sizes": "468x446", "type": "image/png", "purpose": "maskable" }
