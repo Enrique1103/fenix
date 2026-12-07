@@ -3,7 +3,7 @@
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
-import { Activity, BarChart2, Target, Bell, Settings, Sun, Moon, Clock } from "lucide-react"
+import { Activity, BarChart2, Target, Settings, Sun, Moon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { getDailyQuotes, getSettings } from "@/lib/quote-utils"
 import { Quote } from "@/lib/quotes"
@@ -12,12 +12,10 @@ const NAV_MAIN = [
   { href: "/",         icon: Activity,      label: "Hábitos"      },
   { href: "/stats",    icon: BarChart2,     label: "Estadísticas" },
   { href: "/goals",    icon: Target,        label: "Metas"        },
-  { href: "/routine",  icon: Clock,         label: "Rutina"       },
 ]
 
 const NAV_RIGHT = [
   { href: "/settings",      icon: Settings, label: "Ajustes"        },
-  { href: "/notifications", icon: Bell,     label: "Notificaciones" },
 ]
 
 export default function TopNav() {
@@ -63,7 +61,7 @@ export default function TopNav() {
                 href={href}
                 className={`flex items-center gap-1.5 px-2 sm:px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap
                   ${active
-                    ? "bg-green-500/15 text-green-400 border border-green-500/25"
+                    ? "bg-amber-400/15 text-amber-400 border border-amber-400/25"
                     : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50"
                   }`}
               >

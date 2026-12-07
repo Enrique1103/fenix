@@ -408,7 +408,8 @@ function GoalModal({ initial, habits, onSave, onClose }: {
     setUploadError(null)
     try {
       const ext  = file.name.split(".").pop()
-      const path = `goals/${Date.now()}.${ext}`
+      const { data: { user } } = await supabase.auth.getUser()
+      const path = `${user!.id}/${crypto.randomUUID()}.${ext}`
       const { error } = await supabase.storage.from("goal-images").upload(path, file, { upsert: true })
       if (error) throw error
       const { data } = supabase.storage.from("goal-images").getPublicUrl(path)
@@ -515,21 +516,21 @@ function GoalModal({ initial, habits, onSave, onClose }: {
             <label className="text-xs text-zinc-400">Título *</label>
             <input value={title} onChange={e => setTitle(e.target.value)}
               placeholder="Ej. Correr 5km sin parar"
-              className="w-full bg-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-green-500/50"/>
+              className="w-full bg-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-amber-400/50"/>
           </div>
 
           <div className="space-y-1">
             <label className="text-xs text-zinc-400">Descripción</label>
             <textarea value={description} onChange={e => setDesc(e.target.value)}
               placeholder="¿Qué quieres lograr exactamente?" rows={2}
-              className="w-full bg-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-green-500/50 resize-none"/>
+              className="w-full bg-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-amber-400/50 resize-none"/>
           </div>
 
           <div className="space-y-1">
             <label className="text-xs text-zinc-400">Compromiso</label>
             <input value={commitment} onChange={e => setCommitment(e.target.value)}
               placeholder="¿Qué entregas si no lo logras?"
-              className="w-full bg-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-green-500/50"/>
+              className="w-full bg-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-amber-400/50"/>
           </div>
 
           <div className="space-y-1">
@@ -563,7 +564,7 @@ function GoalModal({ initial, habits, onSave, onClose }: {
 
         <div className="px-5 py-4 border-t border-slate-700/40">
           <button onClick={handleSave} disabled={!title.trim() || saving}
-            className="w-full py-2.5 rounded-xl bg-green-500 hover:bg-green-400 disabled:opacity-40 text-sm font-semibold text-black transition-colors">
+            className="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 disabled:opacity-40 text-sm font-semibold text-black transition-colors">
             {saving ? "Guardando…" : initial ? "Guardar cambios" : "Crear meta"}
           </button>
         </div>
@@ -627,7 +628,7 @@ export default function GoalsPage() {
           <div className="flex items-center gap-2">
             {tab === "active" && <ViewToggle view={view} onChange={setView}/>}
             <button onClick={() => { setEditing(undefined); setShowModal(true) }}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-green-500/10 border border-green-500/30 text-green-400 text-xs font-medium hover:bg-green-500/20 transition-colors">
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400/10 border border-amber-400/30 text-amber-400 text-xs font-medium hover:bg-amber-400/20 transition-colors">
               <Plus size={14}/> Nueva
             </button>
           </div>

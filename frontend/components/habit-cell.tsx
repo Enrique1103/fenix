@@ -30,7 +30,7 @@ export const HabitCell = memo(function HabitCell({
     state === 'failed' ? "bg-red-500 shadow-red-500/30 shadow-sm" :
     isPast             ? "bg-zinc-800" : "bg-zinc-800/30"
 
-  const ring = isToday ? "ring-2 ring-blue-400 ring-offset-1 ring-offset-zinc-950" : ""
+  const ring = isToday ? "ring-2 ring-amber-400 ring-offset-1 ring-offset-zinc-950" : ""
   const opacity = !isPast && state === undefined ? "opacity-25" : ""
 
   return (

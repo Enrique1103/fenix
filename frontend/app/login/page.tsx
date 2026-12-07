@@ -59,7 +59,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#020817] px-6 py-12">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-zinc-950 px-6 py-12">
 
       {/* ── Logo ── */}
       <div className="relative w-32 h-32 mb-5 select-none">
@@ -92,8 +92,8 @@ export default function LoginPage() {
           onChange={(e) => setEmail(e.target.value)}
           required
           className="w-full px-4 py-3 rounded-xl bg-zinc-900/70 border border-slate-700/50 text-zinc-100
-            placeholder:text-zinc-500 text-sm outline-none focus:border-green-500/50
-            focus:ring-1 focus:ring-green-500/20 transition-all"
+            placeholder:text-zinc-500 text-sm outline-none focus:border-amber-400/50
+            focus:ring-1 focus:ring-amber-400/20 transition-all"
         />
         <input
           type="password"
@@ -102,8 +102,8 @@ export default function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           required
           className="w-full px-4 py-3 rounded-xl bg-zinc-900/70 border border-slate-700/50 text-zinc-100
-            placeholder:text-zinc-500 text-sm outline-none focus:border-green-500/50
-            focus:ring-1 focus:ring-green-500/20 transition-all"
+            placeholder:text-zinc-500 text-sm outline-none focus:border-amber-400/50
+            focus:ring-1 focus:ring-amber-400/20 transition-all"
         />
 
         {error   && <p className="text-red-400 text-xs text-center">{error}</p>}
@@ -111,7 +111,7 @@ export default function LoginPage() {
 
         <button type="submit" disabled={loading}
           className="w-full py-3 rounded-xl font-semibold text-sm transition-all
-            bg-green-500 text-white hover:bg-green-600
+            bg-amber-400 text-zinc-950 hover:bg-amber-300
             disabled:opacity-50 disabled:cursor-not-allowed">
           {loading
             ? (mode === "login" ? "Iniciando sesión…" : "Creando cuenta…")

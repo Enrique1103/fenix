@@ -68,7 +68,7 @@ export default function SettingsPage() {
                 value={settings.habitTime}
                 onChange={e => setSettings(s => ({ ...s, habitTime: e.target.value }))}
                 className="bg-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-200 focus:outline-none
-                  focus:ring-1 focus:ring-green-500/50 shrink-0"
+                  focus:ring-1 focus:ring-amber-400/50 shrink-0"
               />
             </div>
 
@@ -121,7 +121,7 @@ export default function SettingsPage() {
               className={`w-full py-2.5 rounded-xl text-sm font-semibold transition-all
                 ${saved
                   ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                  : "bg-green-500 hover:bg-green-400 text-black"}`}>
+                  : "bg-amber-400 hover:bg-amber-300 text-zinc-950 text-black"}`}>
               {saved ? "Guardado ✓" : "Guardar configuración"}
             </button>
           </div>
