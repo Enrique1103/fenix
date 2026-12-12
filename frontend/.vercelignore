@@ -1,0 +1,5 @@
+app.zip
+*.zip
+.env*
+node_modules
+.next
