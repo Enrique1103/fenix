@@ -61,16 +61,16 @@ export default function TareasPage() {
         <Star size={18} fill={t.important ? "currentColor" : "none"} />
       </button>
       <button onClick={() => remove(t.id)} aria-label="Borrar tarea"
-        className="p-1 text-zinc-600 hover:text-red-400 lg:opacity-0 lg:group-hover:opacity-100">
+        className="p-1 text-zinc-600 hover:text-red-400 md:opacity-0 md:group-hover:opacity-100">
         <Trash2 size={16} />
       </button>
     </li>
   )
 
   return (
-    <div className="max-w-3xl px-4 py-6 lg:px-8 flex flex-col gap-4">
+    <div className="max-w-3xl px-4 py-6 md:px-8 md:py-8 flex flex-col gap-4">
       <div className="flex items-baseline justify-between">
-        <h1 className="text-2xl font-extrabold tracking-tight text-zinc-100">Tareas</h1>
+        <h1 className="text-[28px] font-bold tracking-tight text-zinc-100 leading-tight">Tareas</h1>
         <span className="text-sm text-zinc-500">{pending.length} pendientes</span>
       </div>
 

@@ -38,19 +38,23 @@ export const MonthlyEKGChart = memo(function MonthlyEKGChart({ matrix, habitCoun
   const ptX = (i: number) => days > 1 ? (i / (days - 1)) * 100 : 0
   const ptY = (pct: number) => (1 - pct) * 100
 
-  const linePath = data
-    .map((pct, i) => `${i === 0 ? "M" : "L"} ${ptX(i).toFixed(2)} ${ptY(pct).toFixed(2)}`)
-    .join(" ")
-
-  const areaPath =
-    `${linePath} L ${ptX(days - 1).toFixed(2)} 100 L 0 100 Z`
-
   const todayIdx = (() => {
     for (let i = days - 1; i >= 0; i--) {
       if (ds(year, month, i + 1) <= todayStr) return i
     }
     return -1
   })()
+
+  // La línea llega solo hasta hoy: los días que todavía no pasaron no son 0%.
+  const lastIdx = todayIdx >= 0 ? todayIdx : -1
+  const shown = lastIdx >= 0 ? data.slice(0, lastIdx + 1) : []
+  const linePath = shown
+    .map((pct, i) => `${i === 0 ? "M" : "L"} ${ptX(i).toFixed(2)} ${ptY(pct).toFixed(2)}`)
+    .join(" ")
+
+  const areaPath = shown.length
+    ? `${linePath} L ${ptX(shown.length - 1).toFixed(2)} 100 L 0 100 Z`
+    : ""
 
   return (
     <div className="relative" style={{ paddingLeft: Y_LABEL_W }}>
@@ -81,8 +85,8 @@ export const MonthlyEKGChart = memo(function MonthlyEKGChart({ matrix, habitCoun
       >
         <defs>
           <linearGradient id="areaGM" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%"   stopColor="#fb923c" stopOpacity="0.2" />
-            <stop offset="100%" stopColor="#fb923c" stopOpacity="0"   />
+            <stop offset="0%"   stopColor="#EF9F27" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#EF9F27" stopOpacity="0"   />
           </linearGradient>
         </defs>
 
@@ -91,7 +95,7 @@ export const MonthlyEKGChart = memo(function MonthlyEKGChart({ matrix, habitCoun
           <line
             key={pct}
             x1="0" y1={pct} x2="100" y2={pct}
-            stroke="rgba(51,65,85,0.35)" strokeWidth="0.15"
+            style={{ stroke: "var(--g-700)" }} strokeWidth="1"
             vectorEffect="non-scaling-stroke"
           />
         ))}
@@ -102,7 +106,7 @@ export const MonthlyEKGChart = memo(function MonthlyEKGChart({ matrix, habitCoun
         {/* Glow layer */}
         <path
           d={linePath} fill="none"
-          stroke="rgba(251,146,60,0.35)" strokeWidth="5"
+          stroke="rgba(239,159,39,0.18)" strokeWidth="6"
           strokeLinecap="round" strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
         />
@@ -110,7 +114,7 @@ export const MonthlyEKGChart = memo(function MonthlyEKGChart({ matrix, habitCoun
         {/* Main line */}
         <path
           d={linePath} fill="none"
-          stroke="#fb923c" strokeWidth="1.3"
+          stroke="#EF9F27" strokeWidth="2"
           strokeLinecap="round" strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
         />

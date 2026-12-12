@@ -37,11 +37,11 @@ export default function SettingsPage() {
     <div className="min-h-screen bg-zinc-950 pb-10">
 
       {/* Header */}
-      <div className="px-4 pt-4 pb-4 bg-[var(--sticky-bg)] border-b border-slate-700/40 sticky top-[var(--nav-h)] z-10">
-        <h1 className="text-lg font-bold">Ajustes</h1>
+      <div className="px-4 pt-4 pb-4 md:px-8 md:py-5 bg-[var(--sticky-bg)] border-b border-zinc-700/60 sticky top-[var(--nav-h)] z-10">
+        <h1 className="text-lg md:text-[28px] font-bold tracking-tight text-zinc-100 leading-tight">Ajustes</h1>
       </div>
 
-      <div className="p-4 space-y-4">
+      <div className="p-4 md:px-8 md:py-6 space-y-4 max-w-3xl">
 
         {/* ── Recordatorios y Frases ── */}
         <div className="gc overflow-hidden">
@@ -95,8 +95,8 @@ export default function SettingsPage() {
             {/* Quote count */}
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-violet-500/10 flex items-center justify-center shrink-0">
-                  <MessageSquareQuote size={15} className="text-violet-400"/>
+                <div className="w-8 h-8 rounded-xl bg-amber-400/10 flex items-center justify-center shrink-0">
+                  <MessageSquareQuote size={15} className="text-amber-400"/>
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm text-zinc-200 font-medium">Frases por día</p>
@@ -109,7 +109,7 @@ export default function SettingsPage() {
                     onClick={() => setSettings(s => ({ ...s, quoteCount: n }))}
                     className={`w-9 h-7 rounded-lg text-sm font-semibold transition-all
                       ${settings.quoteCount === n
-                        ? "bg-violet-500 text-white"
+                        ? "bg-amber-400 text-[#633806]"
                         : "text-zinc-500 hover:text-zinc-300"}`}>
                     {n}
                   </button>
@@ -121,7 +121,7 @@ export default function SettingsPage() {
               className={`w-full py-2.5 rounded-xl text-sm font-semibold transition-all
                 ${saved
                   ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                  : "bg-amber-400 hover:bg-amber-300 text-zinc-950 text-black"}`}>
+                  : "bg-amber-400 hover:bg-amber-300 text-[#241C15]"}`}>
               {saved ? "Guardado ✓" : "Guardar configuración"}
             </button>
           </div>
@@ -149,7 +149,7 @@ export default function SettingsPage() {
             Datos
           </p>
           <button onClick={() => setConfirm("month")}
-            className="w-full px-4 py-3.5 text-sm text-left text-yellow-400 hover:bg-zinc-800/50 transition-colors border-b border-slate-700/25">
+            className="w-full px-4 py-3.5 text-sm text-left text-amber-400 hover:bg-zinc-800/50 transition-colors border-b border-slate-700/25">
             Resetear mes actual
           </button>
           <button onClick={() => setConfirm("all")}

@@ -7,7 +7,6 @@ import { Habit } from "@/lib/types"
 import { useHomeData, type HomeData } from "@/lib/swr-hooks"
 import { MONTHS, DAYS_SHORT, daysInMonth, firstWeekdayOffset, toISODate } from "@/lib/utils"
 import { HabitCell } from "@/components/habit-cell"
-import { MoodEmoji } from "@/components/mood-emoji"
 import { MonthlyEKGChart } from "@/components/monthly-ekg-chart"
 import { diffClass } from "@/lib/color"
 import { Toast } from "@/components/toast"
@@ -33,7 +32,6 @@ function dateStr(year: number, month: number, day: number) {
 
 // ── Mood ─────────────────────────────────────────────────────────────────────
 
-const MOOD_EMOJIS = ["😴","😵","😞","😔","😐","🙂","😊","😄","🤩","🥳"]
 
 function MoodPicker({ onSelect, onClose }: {
   onSelect: (level: number) => void
@@ -44,16 +42,16 @@ function MoodPicker({ onSelect, onClose }: {
       <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm" onClick={onClose}/>
       <div className="fixed bottom-0 left-0 right-0 z-50 bg-zinc-900 border-t border-zinc-700/60 rounded-t-2xl px-4 pt-3 pb-8">
         <div className="w-10 h-1 bg-zinc-700 rounded-full mx-auto mb-3"/>
-        <p className="text-[10px] text-zinc-500 text-center uppercase tracking-widest mb-3">Ánimo del día</p>
+        <p className="text-sm font-semibold text-zinc-200 text-center mb-3">¿Cómo te sentiste? (1 a 10)</p>
         <div className="grid grid-cols-5 gap-2 mb-3">
-          {MOOD_EMOJIS.map((emoji, i) => (
+          {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
             <button
-              key={i}
+              key={n}
               type="button"
-              onClick={() => onSelect(i + 1)}
-              className="h-12 flex items-center justify-center rounded-2xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 transition-all text-2xl"
+              onClick={() => onSelect(n)}
+              className="h-12 flex items-center justify-center rounded-2xl border border-zinc-700 text-zinc-300 hover:bg-amber-400 hover:border-amber-400 hover:text-[#633806] active:scale-95 transition-all text-lg font-bold tabular-nums"
             >
-              {emoji}
+              {n}
             </button>
           ))}
         </div>
@@ -77,7 +75,9 @@ function MoodCell({ level, isPast, onOpen }: { level?: number; isPast: boolean; 
       onClick={(e) => { e.stopPropagation(); onOpen(e) }}
       className="w-9 h-6 flex items-center justify-center rounded hover:bg-zinc-800 transition-colors"
     >
-      {level ? <MoodEmoji level={level}/> : <span className="text-[10px] text-zinc-700">·</span>}
+      {level
+        ? <span className="w-8 h-5 rounded-md bg-amber-400 text-[#633806] text-[11px] font-bold flex items-center justify-center tabular-nums">{level}</span>
+        : <span className="text-[10px] text-zinc-600">·</span>}
     </button>
   )
 }
@@ -384,9 +384,9 @@ function HabitManagerModal({
             <button
               onClick={handleAdd}
               disabled={!newName.trim()}
-              className="w-9 h-9 bg-amber-400 hover:bg-amber-300 text-zinc-950 disabled:opacity-30 rounded-xl flex items-center justify-center transition-colors shrink-0"
+              className="w-9 h-9 bg-amber-400 hover:bg-amber-300 text-[#241C15] disabled:opacity-30 rounded-xl flex items-center justify-center transition-colors shrink-0"
             >
-              <Plus size={16} className="text-black"/>
+              <Plus size={16} className="text-[#241C15]"/>
             </button>
           </div>
           {apiError && <p className="text-xs text-red-400 mt-1.5">{apiError}</p>}
@@ -576,8 +576,13 @@ export default function HabitTrackerPage() {
   return (
     <div className="min-h-screen bg-zinc-950">
       {/* Sticky header */}
-      <div className="sticky top-[var(--nav-h)] z-20 bg-[var(--sticky-bg)] border-b border-slate-700/40 px-4 pt-2 pb-2 md:px-8 md:py-4">
+      <div className="sticky top-[var(--nav-h)] z-20 bg-[var(--sticky-bg)] border-b border-zinc-700/60 px-4 pt-2 pb-2 md:px-8 md:py-5">
 
+        <div className="md:flex md:items-center md:justify-between md:gap-6">
+        <div className="hidden md:block">
+          <h1 className="text-[28px] font-bold tracking-tight text-zinc-100 leading-tight">Hábitos</h1>
+          <p className="text-sm text-zinc-500">Tu mes, día por día</p>
+        </div>
         {/* 3 cards */}
         <div className="grid grid-cols-3 gap-2 mb-2 md:flex md:gap-3 md:mb-0">
 
@@ -622,6 +627,7 @@ export default function HabitTrackerPage() {
             </div>
             <p className="text-[8px] text-zinc-500 leading-none md:text-[11px]">vs mes anterior</p>
           </div>
+        </div>
         </div>
 
       </div>
@@ -700,9 +706,9 @@ export default function HabitTrackerPage() {
       {/* FAB */}
       <button
         onClick={() => setHabitModal(true)}
-        className="fixed bottom-24 right-4 md:bottom-6 w-12 h-12 bg-amber-400 hover:bg-amber-300 text-zinc-950 active:scale-95 rounded-full flex items-center justify-center shadow-lg shadow-green-500/25 z-30 transition-all"
+        className="fixed bottom-24 right-4 md:bottom-6 w-12 h-12 bg-amber-400 hover:bg-amber-300 text-[#241C15] active:scale-95 rounded-full flex items-center justify-center shadow-lg shadow-green-500/25 z-30 transition-all"
       >
-        <Settings2 size={20} className="text-black"/>
+        <Settings2 size={20} className="text-[#241C15]"/>
       </button>
 
       {picker && (
