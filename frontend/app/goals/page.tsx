@@ -39,9 +39,9 @@ function daysLeft(deadline: string) {
 }
 
 function getFlame(streak: number) {
-  if (streak >= 7) return { level: "high",   color: "text-orange-400", label: `🔥 ${streak}d` }
+  if (streak >= 7) return { level: "high",   color: "text-amber-400", label: `🔥 ${streak}d` }
   if (streak >= 3) return { level: "medium", color: "text-amber-400",  label: `🔥 ${streak}d` }
-  if (streak >= 1) return { level: "low",    color: "text-yellow-500", label: `🔥 ${streak}d` }
+  if (streak >= 1) return { level: "low",    color: "text-amber-600", label: `🔥 ${streak}d` }
   return           { level: "none",  color: "text-zinc-600",   label: "" }
 }
 
@@ -568,7 +568,7 @@ function GoalModal({ initial, habits, onSave, onClose }: {
 
         <div className="px-5 py-4 border-t border-slate-700/40">
           <button onClick={handleSave} disabled={!title.trim() || saving}
-            className="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 disabled:opacity-40 text-sm font-semibold text-black transition-colors">
+            className="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#241C15] disabled:opacity-40 text-sm font-semibold text-black transition-colors">
             {saving ? "Guardando…" : initial ? "Guardar cambios" : "Crear meta"}
           </button>
         </div>
@@ -623,10 +623,10 @@ export default function GoalsPage() {
     <div className="min-h-screen bg-zinc-950 pb-10">
 
       {/* Header */}
-      <div className="px-4 pt-4 pb-4 bg-[var(--sticky-bg)] border-b border-slate-700/40 sticky top-[var(--nav-h)] z-10">
+      <div className="px-4 pt-4 pb-4 md:px-8 md:py-5 bg-[var(--sticky-bg)] border-b border-zinc-700/60 sticky top-[var(--nav-h)] z-10">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-lg font-bold">Metas</h1>
+            <h1 className="text-lg md:text-[28px] font-bold tracking-tight text-zinc-100 leading-tight">Metas</h1>
             <p className="text-xs text-zinc-500">Objetivos vinculados a tus hábitos</p>
           </div>
           <div className="flex items-center gap-2">
@@ -652,7 +652,7 @@ export default function GoalsPage() {
         </div>
       </div>
 
-      <div className="p-4 space-y-3">
+      <div className="p-4 md:px-8 md:py-6 space-y-3">
         {tab === "achievements" ? (
           <AchievementsTab onReopened={() => { mutate(); setTab("active") }}/>
         ) : loading ? (

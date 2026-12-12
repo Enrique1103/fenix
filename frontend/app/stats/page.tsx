@@ -42,7 +42,10 @@ function DonutChart({ data, colors, size = 130, cutout = 0.75 }: {
       ctx.arc(cx, cy, r, start, start + sweep)
       ctx.arc(cx, cy, inner, start + sweep, start, true)
       ctx.closePath()
-      ctx.fillStyle = colors[i]
+      const c = colors[i]
+      ctx.fillStyle = c.startsWith("var(")
+        ? getComputedStyle(document.documentElement).getPropertyValue(c.slice(4, -1)).trim() || "#3A3128"
+        : c
       ctx.fill()
       start += sweep
     })
@@ -76,23 +79,23 @@ export default function StatsPage() {
     <div className="min-h-screen bg-zinc-950 pb-24">
 
       {/* Header */}
-      <div className="px-4 pt-4 pb-4 bg-[var(--sticky-bg)] border-b border-slate-700/40
+      <div className="px-4 pt-4 pb-4 md:px-8 md:py-5 bg-[var(--sticky-bg)] border-b border-zinc-700/60
         flex items-center justify-between sticky top-[var(--nav-h)] z-10">
         <button onClick={prevMonth} className="p-2 rounded-xl hover:bg-zinc-800 transition-colors">
           <ChevronLeft size={20}/>
         </button>
-        <h2 className="text-lg font-bold">{MONTHS[month - 1]} {year}</h2>
+        <h2 className="text-lg md:text-2xl font-bold tracking-tight">{MONTHS[month - 1]} {year}</h2>
         <button onClick={nextMonth} className="p-2 rounded-xl hover:bg-zinc-800 transition-colors">
           <ChevronRight size={20}/>
         </button>
       </div>
 
       {loading ? (
-        <div className="p-4 space-y-3">
+        <div className="p-4 md:px-8 md:py-6 space-y-3">
           {[1,2,3,4].map(i => <div key={i} className="h-32 bg-zinc-900 rounded-2xl animate-pulse"/>)}
         </div>
       ) : (
-        <div className="p-4 space-y-3">
+        <div className="p-4 md:px-8 md:py-6 space-y-3">
 
           {/* ── Card 1: Tasa de cumplimiento ── */}
           <div className="gc p-4">
@@ -151,7 +154,7 @@ export default function StatsPage() {
                 <div className="relative shrink-0" style={{ width: 90, height: 90 }}>
                   <DonutChart
                     data={[stats?.perfect_days ?? 0, stats?.partial_days ?? 0, stats?.empty_days ?? 0]}
-                    colors={["#22c55e", "#fb923c", "#3A3128"]}
+                    colors={["#22C55E", "#EF9F27", "var(--g-700)"]}
                     size={90}
                     cutout={0.72}
                   />

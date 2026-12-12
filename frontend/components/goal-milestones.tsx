@@ -107,7 +107,7 @@ export default function GoalMilestones({ goalId }: { goalId: number }) {
                           </p>
                         </div>
                         <button onClick={() => run(() => deleteMilestone(m.id))} aria-label={`Borrar ${m.title}`}
-                          className="p-0.5 text-zinc-600 hover:text-red-400 lg:opacity-0 lg:group-hover:opacity-100">
+                          className="p-0.5 text-zinc-600 hover:text-red-400 md:opacity-0 md:group-hover:opacity-100">
                           <Trash2 size={13} />
                         </button>
                       </div>

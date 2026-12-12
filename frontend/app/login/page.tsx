@@ -111,7 +111,7 @@ export default function LoginPage() {
 
         <button type="submit" disabled={loading}
           className="w-full py-3 rounded-xl font-semibold text-sm transition-all
-            bg-amber-400 text-zinc-950 hover:bg-amber-300
+            bg-amber-400 text-[#241C15] hover:bg-amber-300
             disabled:opacity-50 disabled:cursor-not-allowed">
           {loading
             ? (mode === "login" ? "Iniciando sesión…" : "Creando cuenta…")

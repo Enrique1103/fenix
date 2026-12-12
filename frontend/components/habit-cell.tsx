@@ -1,7 +1,7 @@
 "use client"
 
 import { memo, useCallback, useRef } from "react"
-import { Check, Minus, X } from "lucide-react"
+import { Check, Moon, X } from "lucide-react"
 import { HabitState } from "@/lib/types"
 
 interface HabitCellProps {
@@ -25,17 +25,17 @@ export const HabitCell = memo(function HabitCell({
   const iconSize = size === "md" ? 13 : 11
 
   const bg =
-    state === 'done'   ? "bg-green-500 shadow-green-500/30 shadow-sm" :
-    state === 'rest'   ? "bg-zinc-500 shadow-zinc-500/20 shadow-sm" :
-    state === 'failed' ? "bg-red-500 shadow-red-500/30 shadow-sm" :
-    isPast             ? "bg-zinc-800" : "bg-zinc-800/30"
+    state === 'done'   ? "bg-green-500" :
+    state === 'rest'   ? "bg-zinc-700" :
+    state === 'failed' ? "bg-red-500" :
+    isPast             ? "border border-zinc-700 hover:border-zinc-600" : "border border-zinc-700/50"
 
-  const ring = isToday ? "ring-2 ring-amber-400 ring-offset-1 ring-offset-zinc-950" : ""
-  const opacity = !isPast && state === undefined ? "opacity-25" : ""
+  const ring = isToday ? "ring-2 ring-amber-400 ring-offset-1 ring-offset-[var(--background)]" : ""
+  const opacity = !isPast && state === undefined ? "opacity-40" : ""
 
   return (
     <div
-      className={`${dim} flex items-center justify-center rounded-lg cursor-pointer select-none
+      className={`${dim} flex items-center justify-center rounded-[10px] cursor-pointer select-none
         transition-all duration-150 active:scale-90 ${bg} ${ring} ${opacity}`}
       onTouchStart={(e) => {
         touchStartPos.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
@@ -54,7 +54,7 @@ export const HabitCell = memo(function HabitCell({
       onClick={handleCycle}
     >
       {state === 'done'   && <Check size={iconSize} strokeWidth={3} className="text-white" />}
-      {state === 'rest'   && <Minus size={iconSize} strokeWidth={3} className="text-white" />}
+      {state === 'rest'   && <Moon  size={iconSize} strokeWidth={2.4} className="text-zinc-400" />}
       {state === 'failed' && <X     size={iconSize} strokeWidth={3} className="text-white" />}
     </div>
   )
