@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react"
 import useSWR from "swr"
-import { ChevronLeft, ChevronRight, Check, Moon, X, Flame as FlameIcon, AlertTriangle } from "lucide-react"
+import { ChevronLeft, ChevronRight, Check, Moon, X, Flame as FlameIcon, AlertTriangle, Star, SlidersHorizontal } from "lucide-react"
 import { useHabits } from "@/lib/swr-hooks"
 import { isoDate, setMood } from "@/lib/api"
-import { getDay, setEntry, getMood, getLiveStreak, flameFor, dayComplete, type DayEntry } from "@/lib/today"
+import { getDay, setEntry, getMood, getLiveStreak, flameFor, dayComplete, dayCounts, getHabitMeta, scheduledOn, scheduleOn, setKey, setSchedule, type DayEntry } from "@/lib/today"
 import type { HabitState } from "@/lib/types"
 
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
@@ -36,17 +36,23 @@ export default function HoyPage() {
 
   const { data: dayData, mutate: mutateDay } = useSWR(["day", key], () => getDay(key), { revalidateOnFocus: false })
   const { data: mood, mutate: mutateMood } = useSWR(["mood", key], () => getMood(key), { revalidateOnFocus: false })
+  const { data: meta, mutate: mutateMeta } = useSWR("habit-meta", getHabitMeta, { revalidateOnFocus: false })
   const { data: streak, mutate: mutateStreak } = useSWR(
-    habitIds.length ? ["live-streak", habitIds.join(",")] : null,
-    () => getLiveStreak(habitIds), { revalidateOnFocus: false })
+    habitIds.length && meta ? ["live-streak", habitIds.join(","), meta.keys.size, JSON.stringify(meta.schedules)] : null,
+    () => getLiveStreak(habitIds, meta), { revalidateOnFocus: false })
   const [err, setErr] = useState("")
+  const [editing, setEditing] = useState<string | null>(null)
 
   const day = dayData?.day ?? {}
   const minReady = dayData?.minReady ?? true
   const states = Object.fromEntries(Object.entries(day).map(([k, v]) => [k, v.state])) as Record<string, HabitState>
+  const toca = (id: string) => scheduledOn(meta, id, key)
   const doneCount = habits.filter(h => day[h.id]?.state === "done").length
-  const activeCount = habits.filter(h => day[h.id]?.state !== "rest").length
-  const complete = dayComplete(habitIds, states)
+  const activeCount = habits.filter(h => toca(h.id) && day[h.id]?.state !== "rest").length
+  const complete = dayComplete(habitIds, states, meta, key)
+  const fenixDay = dayCounts(habitIds, meta, key, states) === true
+  const hasKeys = !!meta && habits.some(h => meta.keys.has(h.id))
+  const pendingKey = habits.filter(h => (hasKeys ? meta!.keys.has(h.id) : true) && toca(h.id) && !day[h.id]).length
 
   async function save(habitId: string, entry: DayEntry | null) {
     const next = { ...day }
@@ -81,7 +87,7 @@ export default function HoyPage() {
   const fs = FLAME_STYLE[flame.key]
   const toNext = flame.next ? flame.next - days : 0
   const tierPct = flame.next ? Math.round(((days - flame.from) / (flame.next - flame.from)) * 100) : 100
-  const atRisk = isToday && days > 0 && !complete && habits.length > 0
+  const atRisk = isToday && days > 0 && !fenixDay && habits.length > 0
   const lateHour = new Date().getHours() >= 18
 
   return (
@@ -117,7 +123,7 @@ export default function HoyPage() {
           <AlertTriangle size={18} className="shrink-0" />
           <p className="text-sm">
             <b>Vas a perder tu racha de {days} {days === 1 ? "día" : "días"}.</b>{" "}
-            Te {activeCount - doneCount === 1 ? "falta 1 hábito" : `faltan ${activeCount - doneCount} hábitos`}. Con la versión de 2 minutos alcanza.
+            Te {pendingKey === 1 ? "falta 1 hábito" : `faltan ${pendingKey} hábitos`}{hasKeys ? " clave" : ""}. Con la versión de 2 minutos alcanza.
           </p>
         </div>
       )}
@@ -130,7 +136,7 @@ export default function HoyPage() {
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-bold text-zinc-50 tabular-nums">{days}</span>
-            <span className="text-sm text-zinc-400">{days === 1 ? "día seguido" : "días seguidos"}</span>
+            <span className="text-sm text-zinc-400">{days === 1 ? "Día Fénix seguido" : "Días Fénix seguidos"}</span>
             <span className="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full" style={{ color: fs.color, background: "var(--g-900)" }}>
               {flame.label}
             </span>
@@ -152,8 +158,11 @@ export default function HoyPage() {
       <section className="gc rounded-2xl p-2 mb-4">
         <div className="flex items-center justify-between px-3 pt-2 pb-1">
           <h2 className="text-sm font-semibold text-zinc-200">Hábitos</h2>
-          <span className={`text-xs font-semibold ${complete ? "text-green-500" : "text-zinc-500"}`}>
-            {complete ? "Día completo ✓" : `${doneCount} de ${activeCount}`}
+          <span className="flex items-center gap-2">
+            {fenixDay && !complete && <span className="text-xs font-semibold text-amber-400">Día Fénix 🔥</span>}
+            <span className={`text-xs font-semibold ${complete ? "text-green-500" : "text-zinc-500"}`}>
+              {complete ? "Día perfecto ✓" : `${doneCount} de ${activeCount}`}
+            </span>
           </span>
         </div>
         {!habits.length && <p className="px-3 py-6 text-sm text-zinc-500">Todavía no tenés hábitos. Crealos en Hábitos, desde la laptop.</p>}
@@ -161,32 +170,53 @@ export default function HoyPage() {
           {habits.map(h => {
             const e = day[h.id]
             const st = e?.state
+            const off = !toca(h.id) && !st
+            const isKey = !!meta?.keys.has(h.id)
             return (
-              <li key={h.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-zinc-800/50">
-                <button onClick={() => cycle(h.id)} aria-label={`${h.name}: ${st ?? "sin marcar"}`}
-                  className={`w-9 h-9 rounded-full grid place-items-center shrink-0 transition-colors border-2
-                    ${st === "done" ? "bg-green-500 border-green-500 text-white"
-                    : st === "rest" ? "bg-zinc-700 border-zinc-700 text-zinc-300"
-                    : st === "failed" ? "bg-red-500/15 border-red-500 text-red-500"
-                    : "border-zinc-600 text-transparent hover:border-amber-400"}`}>
-                  {st === "done" ? <Check size={18} strokeWidth={3} /> : st === "rest" ? <Moon size={16} /> : st === "failed" ? <X size={18} strokeWidth={3} /> : null}
-                </button>
-                <span className={`flex-1 min-w-0 truncate text-[15px] ${st === "done" ? "text-zinc-400" : "text-zinc-100"}`}>
-                  {h.name}
-                  {e?.is_min && <span className="ml-2 text-xs text-amber-400 font-semibold">versión 2 min</span>}
-                </span>
-                {minReady && (
-                  <button onClick={() => toggleMin(h.id)}
-                    title="Hice la versión mínima (2 minutos). Cuenta para la racha."
-                    className={`text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors
-                      ${e?.is_min ? "bg-amber-400 border-amber-400 text-[#241C15]" : "border-zinc-700 text-zinc-400 hover:border-amber-400 hover:text-amber-400"}`}>
-                    2 MIN
+              <li key={h.id} className="rounded-xl hover:bg-zinc-800/50">
+                <div className="flex items-center gap-3 px-3 py-2.5">
+                  <button onClick={() => cycle(h.id)} aria-label={`${h.name}: ${st ?? (off ? "no toca hoy" : "sin marcar")}`}
+                    className={`w-9 h-9 rounded-full grid place-items-center shrink-0 transition-colors border-2
+                      ${st === "done" ? "bg-green-500 border-green-500 text-white"
+                      : st === "rest" ? "bg-zinc-700 border-zinc-700 text-zinc-300"
+                      : st === "failed" ? "bg-red-500/15 border-red-500 text-red-500"
+                      : off ? "border-dashed border-zinc-700 text-zinc-500"
+                      : "border-zinc-600 text-transparent hover:border-amber-400"}`}>
+                    {st === "done" ? <Check size={18} strokeWidth={3} /> : st === "rest" || off ? <Moon size={16} /> : st === "failed" ? <X size={18} strokeWidth={3} /> : null}
                   </button>
+                  <span className={`flex-1 min-w-0 truncate text-[15px] ${st === "done" || off ? "text-zinc-400" : "text-zinc-100"}`}>
+                    {isKey && <Star size={13} className="inline -mt-0.5 mr-1.5 text-amber-400" fill="currentColor" aria-label="Hábito clave" />}
+                    {h.name}
+                    {e?.is_min && <span className="ml-2 text-xs text-amber-400 font-semibold">versión 2 min</span>}
+                    {off && <span className="ml-2 text-xs text-zinc-500">no toca hoy</span>}
+                  </span>
+                  {minReady && !off && (
+                    <button onClick={() => toggleMin(h.id)}
+                      title="Hice la versión mínima (2 minutos). Cuenta para la racha."
+                      className={`text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors
+                        ${e?.is_min ? "bg-amber-400 border-amber-400 text-[#241C15]" : "border-zinc-700 text-zinc-400 hover:border-amber-400 hover:text-amber-400"}`}>
+                      2 MIN
+                    </button>
+                  )}
+                  {meta?.ready && (
+                    <button onClick={() => setEditing(editing === h.id ? null : h.id)} aria-label={`Configurar ${h.name}`}
+                      className={`w-8 h-8 rounded-lg grid place-items-center ${editing === h.id ? "text-amber-400 bg-amber-400/10" : "text-zinc-500 hover:text-zinc-200"}`}>
+                      <SlidersHorizontal size={15} />
+                    </button>
+                  )}
+                </div>
+                {editing === h.id && meta && (
+                  <HabitConfig isKey={isKey} weekdays={scheduleOn(meta, h.id, isoDate(todayDate)) ?? [0, 1, 2, 3, 4, 5, 6]}
+                    onKey={async v => { try { await setKey(h.id, v); setErr("") } catch { setErr("No se pudo guardar.") } mutateMeta() }}
+                    onDays={async w => { try { await setSchedule(h.id, w); setErr("") } catch { setErr("No se pudo guardar.") } mutateMeta() }} />
                 )}
               </li>
             )
           })}
         </ul>
+        {meta && !meta.ready && habits.length > 0 && (
+          <p className="px-3 pb-2 text-xs text-zinc-500">Para hábitos clave y frecuencias falta correr la migración key_habits_schedules en Supabase.</p>
+        )}
         {!minReady && habits.length > 0 && (
           <p className="px-3 pb-2 text-xs text-zinc-500">Para el botón 2 MIN falta correr la migración records_min en Supabase.</p>
         )}
@@ -207,6 +237,43 @@ export default function HoyPage() {
       </section>
 
       {err && <p className="mt-3 text-sm text-red-400">{err}</p>}
+    </div>
+  )
+}
+
+const DOW = ["D", "L", "M", "M", "J", "V", "S"]
+const DOW_FULL = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
+
+function HabitConfig({ isKey, weekdays, onKey, onDays }: {
+  isKey: boolean; weekdays: number[]; onKey: (v: boolean) => void; onDays: (w: number[]) => void
+}) {
+  // Lunes primero, como el calendario de Uruguay.
+  const order = [1, 2, 3, 4, 5, 6, 0]
+  function toggle(d: number) {
+    const next = weekdays.includes(d) ? weekdays.filter(x => x !== d) : [...weekdays, d].sort()
+    if (next.length) onDays(next)
+  }
+  return (
+    <div className="mx-3 mb-3 p-3 rounded-xl bg-zinc-900 border border-zinc-700/60 space-y-3">
+      <label className="flex items-center gap-3 cursor-pointer">
+        <button role="switch" aria-checked={isKey} onClick={() => onKey(!isKey)}
+          className={`w-10 h-6 rounded-full relative transition-colors ${isKey ? "bg-amber-400" : "bg-zinc-700"}`}>
+          <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${isKey ? "left-[18px]" : "left-0.5"}`} />
+        </button>
+        <span className="text-sm text-zinc-200">Hábito clave <span className="text-zinc-500">· no puedo dejar de hacerlo</span></span>
+      </label>
+      <div>
+        <p className="text-xs text-zinc-500 mb-1.5">Qué días toca (desde hoy)</p>
+        <div className="flex gap-1.5">
+          {order.map(d => (
+            <button key={d} onClick={() => toggle(d)} aria-label={DOW_FULL[d]} aria-pressed={weekdays.includes(d)}
+              className={`w-9 h-9 rounded-lg text-xs font-semibold transition-colors
+                ${weekdays.includes(d) ? "bg-amber-400 text-[#241C15]" : "bg-zinc-700/60 text-zinc-400 hover:bg-zinc-700"}`}>
+              {DOW[d]}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }

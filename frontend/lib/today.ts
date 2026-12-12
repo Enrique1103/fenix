@@ -57,18 +57,75 @@ export function flameFor(days: number): Flame {
   return [...TIERS].reverse().find(t => days >= t.from)!
 }
 
-/** ¿El día está completo? Todos los hábitos activos hechos o en descanso, con al menos uno hecho. */
-export function dayComplete(habitIds: string[], day: Record<string, HabitState | undefined>): boolean {
-  if (!habitIds.length) return false
-  const active = habitIds.filter(h => day[h] !== "rest")
+// ── Hábitos clave y frecuencias ──────────────────────────────────────────────
+
+export interface Schedule { weekdays: number[]; valid_from: string }
+export interface HabitMeta { ready: boolean; keys: Set<string>; schedules: Record<string, Schedule[]> }
+
+/** Si la migración key_habits_schedules todavía no corrió, ready = false y todo toca todos los días. */
+export async function getHabitMeta(): Promise<HabitMeta> {
+  const [h, sc] = await Promise.all([
+    supabase.from("habits").select("id, is_key"),
+    supabase.from("habit_schedules").select("habit_id, weekdays, valid_from").order("valid_from"),
+  ])
+  if (h.error || sc.error) return { ready: false, keys: new Set(), schedules: {} }
+  const keys = new Set((h.data as { id: string; is_key: boolean }[]).filter(r => r.is_key).map(r => r.id))
+  const schedules: Record<string, Schedule[]> = {}
+  for (const r of sc.data as { habit_id: string; weekdays: number[]; valid_from: string }[])
+    (schedules[r.habit_id] ??= []).push({ weekdays: r.weekdays, valid_from: r.valid_from })
+  return { ready: true, keys, schedules }
+}
+
+/** Frecuencia vigente en una fecha (null = todos los días). */
+export function scheduleOn(meta: HabitMeta | undefined, habitId: string, date: string): number[] | null {
+  const list = meta?.schedules[habitId]
+  if (!list) return null
+  let cur: number[] | null = null
+  for (const s of list) if (s.valid_from <= date) cur = s.weekdays
+  return cur
+}
+
+export function scheduledOn(meta: HabitMeta | undefined, habitId: string, date: string): boolean {
+  const w = scheduleOn(meta, habitId, date)
+  if (!w) return true
+  const [y, m, d] = date.split("-").map(Number)
+  return w.includes(new Date(y, m - 1, d).getDay())
+}
+
+export async function setKey(habitId: string, isKey: boolean): Promise<void> {
+  check(await supabase.from("habits").update({ is_key: isKey }).eq("id", habitId))
+}
+
+/** Cambia la frecuencia desde hoy; los días anteriores quedan como estaban. */
+export async function setSchedule(habitId: string, weekdays: number[]): Promise<void> {
+  const from = isoDate(new Date())
+  check(await supabase.from("habit_schedules").upsert({ habit_id: habitId, weekdays, valid_from: from }, { onConflict: "habit_id,valid_from" }))
+}
+
+/**
+ * ¿El día cuenta para la racha? Mira los hábitos clave (o todos si no hay clave).
+ * Los que no tocan ese día o están en descanso no cuentan. null = día sin nada que hacer (se saltea).
+ */
+export function dayCounts(habitIds: string[], meta: HabitMeta | undefined, date: string,
+  day: Record<string, HabitState | undefined>): boolean | null {
+  const keys = habitIds.filter(h => meta?.keys.has(h))
+  const target = (keys.length ? keys : habitIds).filter(h => scheduledOn(meta, h, date) && day[h] !== "rest")
+  if (!target.length) return null
+  return target.every(h => day[h] === "done")
+}
+
+/** ¿Están hechos todos los hábitos que tocan hoy? (Día perfecto) */
+export function dayComplete(habitIds: string[], day: Record<string, HabitState | undefined>,
+  meta?: HabitMeta, date?: string): boolean {
+  const active = habitIds.filter(h => (!meta || !date || scheduledOn(meta, h, date)) && day[h] !== "rest")
   return active.length > 0 && active.every(h => day[h] === "done")
 }
 
 /**
- * Racha de días completos. Si hoy todavía no está completo, cuenta hasta ayer
- * (la racha sigue viva hasta que termina el día). Mira hasta 400 días atrás.
+ * Racha de días Fénix (todos los hábitos clave hechos; si no hay clave, todos).
+ * Si hoy todavía no cuenta, se mide hasta ayer: la racha sigue viva hasta que termina el día.
  */
-export async function getLiveStreak(habitIds: string[]): Promise<{ days: number; todayDone: boolean }> {
+export async function getLiveStreak(habitIds: string[], meta?: HabitMeta): Promise<{ days: number; todayDone: boolean }> {
   if (!habitIds.length) return { days: 0, todayDone: false }
   const t = new Date(); t.setHours(0, 0, 0, 0)
   const from = new Date(t); from.setDate(from.getDate() - 400)
@@ -76,15 +133,16 @@ export async function getLiveStreak(habitIds: string[]): Promise<{ days: number;
     .gte("date", isoDate(from)).lte("date", isoDate(t))) as { date: string; habit_id: string; state: HabitState }[]
   const byDate: Record<string, Record<string, HabitState>> = {}
   for (const r of rows) (byDate[r.date] ??= {})[r.habit_id] = r.state
-  const isRestDay = (d: Record<string, HabitState>) => habitIds.every(h => d[h] === "rest")
 
-  const todayDone = dayComplete(habitIds, byDate[isoDate(t)] ?? {})
+  const tk = isoDate(t)
+  const todayDone = dayCounts(habitIds, meta, tk, byDate[tk] ?? {}) === true
   let days = todayDone ? 1 : 0
   for (let c = new Date(t), i = 0; i < 400; i++) {
     c.setDate(c.getDate() - 1)
-    const d = byDate[isoDate(c)] ?? {}
-    if (isRestDay(d)) continue
-    if (dayComplete(habitIds, d)) days++
+    const k = isoDate(c)
+    const v = dayCounts(habitIds, meta, k, byDate[k] ?? {})
+    if (v === null) continue
+    if (v) days++
     else break
   }
   return { days, todayDone }
