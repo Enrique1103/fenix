@@ -1,5 +1,7 @@
 "use client"
 
+import Image from "next/image"
+
 import { useState, useEffect, useCallback, useRef } from "react"
 import { ChevronLeft, ChevronRight, Flame, TrendingUp, TrendingDown, Plus, Pencil, Trash2, Check, X, GripVertical, Settings2 } from "lucide-react"
 import { setRecord, setMood, createHabit, updateHabit, deleteHabit, reorderHabits } from "@/lib/api"
@@ -578,13 +580,13 @@ export default function HabitTrackerPage() {
       {/* Sticky header */}
       <div className="sticky top-[var(--nav-h)] z-20 bg-[var(--sticky-bg)] border-b border-zinc-700/60 px-4 pt-2 pb-2 md:px-8 md:py-5">
 
-        <div className="md:flex md:items-center md:justify-between md:gap-6">
+        <div className="md:flex md:items-center md:gap-3">
         <div className="hidden md:block">
           <h1 className="text-[28px] font-bold tracking-tight text-zinc-100 leading-tight">Hábitos</h1>
           <p className="text-sm text-zinc-500">Tu mes, día por día</p>
         </div>
         {/* 3 cards */}
-        <div className="grid grid-cols-3 gap-2 mb-2 md:flex md:gap-3 md:mb-0">
+        <div className="grid grid-cols-3 gap-2 mb-2 md:flex md:items-center md:gap-3 md:mb-0 md:ml-auto">
 
           {/* Mes */}
           <div className="rounded-lg px-1.5 py-1.5 flex flex-col items-center gap-0.5 bg-zinc-800/50 border border-slate-700/30 md:w-40 md:rounded-xl md:px-2 md:py-2 md:gap-1">
@@ -628,6 +630,10 @@ export default function HabitTrackerPage() {
             <p className="text-[8px] text-zinc-500 leading-none md:text-[11px]">vs mes anterior</p>
           </div>
         </div>
+        <button onClick={() => setHabitModal(true)}
+          className="hidden md:flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#241C15] text-sm font-semibold shadow-[0_6px_20px_rgba(239,159,39,0.25)] transition-colors whitespace-nowrap">
+          <Plus size={16}/> {habits.length === 0 ? "Crear primer hábito" : "Nuevo hábito"}
+        </button>
         </div>
 
       </div>
@@ -659,14 +665,28 @@ export default function HabitTrackerPage() {
           ))}
         </div>
       ) : habits.length === 0 ? (
-        <div className="text-center text-zinc-500 mt-20 px-6">
-          <p className="text-lg">Sin hábitos configurados</p>
-          <button
-            onClick={() => setHabitModal(true)}
-            className="mt-3 flex items-center gap-1.5 mx-auto text-sm text-green-400 hover:text-green-300 transition-colors"
-          >
-            <Plus size={15}/> Crear primer hábito
-          </button>
+        <div className="px-4 md:px-8 py-6">
+          <div className="gc flex flex-col items-center text-center px-6 py-12 md:py-16">
+            <Image src="/fenix-icon-transparent.png" alt="" width={168} height={168} unoptimized
+              className="w-36 h-36 md:w-44 md:h-44 object-contain drop-shadow-[0_0_28px_rgba(239,159,39,0.35)]" />
+            <h2 className="mt-4 text-xl md:text-2xl font-bold tracking-tight text-zinc-100">Sin hábitos configurados</h2>
+            <p className="mt-1.5 text-[15px] text-zinc-400 max-w-md">Empezá a construir tu rutina diaria y seguí tu avance día a día.</p>
+            <button
+              onClick={() => setHabitModal(true)}
+              className="mt-6 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#241C15] text-sm font-semibold shadow-[0_6px_20px_rgba(239,159,39,0.3)] transition-colors"
+            >
+              <Plus size={16}/> Crear primer hábito
+            </button>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+              <span className="text-sm text-zinc-500">Sugerencias:</span>
+              {["Levantarme 5 AM", "Leer 15 min", "Hacer ejercicio", "Meditar", "Beber agua"].map(name => (
+                <button key={name} onClick={() => handleAddHabit(name)}
+                  className="px-3 py-1 rounded-full border border-amber-400/40 bg-amber-400/10 text-amber-400 text-[13px] hover:bg-amber-400/20 transition-colors">
+                  {name}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       ) : (
         <>
