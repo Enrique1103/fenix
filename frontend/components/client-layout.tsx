@@ -4,10 +4,10 @@ import { usePathname } from "next/navigation"
 import { AuthProvider } from "@/context/auth-context"
 import TopNav from "@/components/top-nav"
 import SideNav from "@/components/side-nav"
-import TodayPanel from "@/components/today-panel"
+import QuoteBanner from "@/components/quote-banner"
 
 // Teléfono/tablet: barra superior de siempre.
-// Laptop (lg+): menú lateral a la izquierda y Hoy fijo a la derecha.
+// Laptop (lg+): menú lateral a la izquierda y la frase del día arriba del contenido.
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const isLogin = pathname === "/login"
@@ -16,8 +16,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     <AuthProvider>
       {!isLogin && <div className="lg:hidden"><TopNav /></div>}
       {!isLogin && <SideNav />}
-      {!isLogin && <TodayPanel />}
       <main className={isLogin ? "min-h-screen" : "app-main min-h-screen"}>
+        {!isLogin && <QuoteBanner />}
         {children}
       </main>
     </AuthProvider>
