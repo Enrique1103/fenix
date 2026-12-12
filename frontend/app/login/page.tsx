@@ -6,7 +6,7 @@ import Image from "next/image"
 import { supabase } from "@/lib/supabase"
 
 export default function LoginPage() {
-  const [mode, setMode]         = useState<"login" | "signup">("login")
+  const [mode, setMode]         = useState<"login" | "signup" | "reset">("login")
   const [email, setEmail]       = useState("")
   const [password, setPassword] = useState("")
   const [loading, setLoading]   = useState(false)
@@ -30,6 +30,15 @@ export default function LoginPage() {
     setError("")
     setSuccess("")
 
+    if (mode === "reset") {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth/callback?next=/auth/nueva-clave`,
+      })
+      if (error) setError(error.message)
+      else setSuccess("Te mandamos un correo con un enlace para elegir una contraseña nueva.")
+      setLoading(false)
+      return
+    }
     if (mode === "login") {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) {
@@ -98,6 +107,7 @@ export default function LoginPage() {
             placeholder:text-zinc-500 outline-none focus:border-amber-400
             focus:ring-2 focus:ring-amber-400/25 transition-all"
         />
+        {mode !== "reset" && (
         <input
           type="password"
           aria-label="Contraseña"
@@ -110,6 +120,13 @@ export default function LoginPage() {
             placeholder:text-zinc-500 outline-none focus:border-amber-400
             focus:ring-2 focus:ring-amber-400/25 transition-all"
         />
+        )}
+        {mode === "login" && (
+          <div className="text-right -mt-1">
+            <button type="button" onClick={() => { setMode("reset"); setError(""); setSuccess("") }}
+              className="text-xs text-zinc-400 hover:text-amber-400">¿Olvidaste tu contraseña?</button>
+          </div>
+        )}
 
         {error   && <p className="text-red-400 text-xs text-center">{error}</p>}
         {success && <p className="text-green-400 text-xs text-center">{success}</p>}
@@ -118,13 +135,15 @@ export default function LoginPage() {
           className="w-full py-3 rounded-xl font-semibold text-sm transition-all
             bg-amber-400 text-[#241C15] hover:bg-amber-300
             disabled:opacity-50 disabled:cursor-not-allowed">
-          {loading
+          {mode === "reset"
+            ? (loading ? "Enviando…" : "Enviarme el enlace")
+            : loading
             ? (mode === "login" ? "Iniciando sesión…" : "Creando cuenta…")
             : (mode === "login" ? "Iniciar sesión" : "Crear cuenta")}
         </button>
 
         <p className="text-center text-xs text-zinc-500 pt-1">
-          {mode === "login" ? "¿Aún no tenés cuenta?" : "¿Ya tenés cuenta?"}
+          {mode === "login" ? "¿Aún no tenés cuenta?" : mode === "reset" ? "¿Te acordaste?" : "¿Ya tenés cuenta?"}
           {" "}
           <button type="button" onClick={toggleMode}
             className="text-amber-400 hover:text-amber-300 transition-colors font-medium">

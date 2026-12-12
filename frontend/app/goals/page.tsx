@@ -6,8 +6,9 @@ import { useGoals, useHabits } from "@/lib/swr-hooks"
 import {
   Plus, Pencil, Trash2, X, Check, CalendarDays,
   Flame, Target, Trophy, ImageIcon, LayoutGrid,
-  ChevronDown, Share2, GitBranch,
+  ChevronDown, Share2, GitBranch, Flag,
 } from "lucide-react"
+import { getCompletedMilestones } from "@/lib/milestones"
 import {
   createGoal, updateGoal, deleteGoal,
   attachHabit, detachHabit, getGoalProgress,
@@ -327,23 +328,26 @@ function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (v: ViewMode
 
 function AchievementsTab({ onReopened }: { onReopened: () => void }) {
   const [goals, setGoals] = useState<Goal[]>([])
+  const [hitos, setHitos] = useState<{ id: number; title: string; done_at: string; goal: string }[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    getCompletedGoals().then(g => { setGoals(g); setLoading(false) }).catch(() => setLoading(false))
+    Promise.all([getCompletedGoals(), getCompletedMilestones().catch(() => [])])
+      .then(([g, m]) => { setGoals(g); setHitos(m); setLoading(false) }).catch(() => setLoading(false))
   }, [])
 
   if (loading) return <div className="h-20 bg-zinc-900 rounded-2xl animate-pulse"/>
 
-  if (goals.length === 0) return (
+  if (goals.length === 0 && hitos.length === 0) return (
     <div className="text-center py-16 space-y-2">
       <Trophy size={36} className="text-zinc-700 mx-auto"/>
-      <p className="text-zinc-500 text-sm">Todavía no completaste ninguna meta.</p>
+      <p className="text-zinc-500 text-sm">Todavía no completaste ninguna meta ni hito.</p>
     </div>
   )
 
   return (
     <div className="space-y-3">
+      {goals.length > 0 && <p className="text-xs font-semibold text-zinc-400 px-1">Metas cumplidas</p>}
       {goals.map(g => (
         <div key={g.id} className="gc p-4 flex items-start gap-3">
           {g.image_url ? (
@@ -377,6 +381,20 @@ function AchievementsTab({ onReopened }: { onReopened: () => void }) {
           </button>
         </div>
       ))}
+      {hitos.length > 0 && (
+        <>
+          <p className="text-xs font-semibold text-zinc-400 px-1 pt-2">Hitos cumplidos</p>
+          {hitos.map(h => (
+            <div key={h.id} className="gc p-3.5 flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-green-500/15 text-green-500 grid place-items-center shrink-0"><Flag size={16}/></div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-zinc-200 truncate">{h.title}</p>
+                <p className="text-xs text-zinc-500 truncate">{h.goal ? `${h.goal} · ` : ""}{fmtDate(h.done_at.slice(0, 10))}</p>
+              </div>
+            </div>
+          ))}
+        </>
+      )}
     </div>
   )
 }

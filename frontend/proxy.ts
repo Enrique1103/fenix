@@ -26,7 +26,8 @@ export async function proxy(req: NextRequest) {
 
   const { pathname } = req.nextUrl
 
-  if (!user && pathname !== "/login") {
+  // /auth/* (callback de los mails de confirmación y de recuperar contraseña) tiene que andar sin sesión.
+  if (!user && pathname !== "/login" && !pathname.startsWith("/auth/")) {
     return NextResponse.redirect(new URL("/login", req.url))
   }
   if (user && pathname === "/login") {
