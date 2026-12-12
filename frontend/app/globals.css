@@ -264,3 +264,11 @@ select option { background-color: #272019; color: #F5EFE6; }
 /* ── Scrollbar ── */
 [data-theme="light"] ::-webkit-scrollbar-thumb       { background: rgba(148,163,184,0.55); }
 [data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,0.7); }
+
+/* ── Layout: barra superior en teléfono, menú lateral + panel Hoy en laptop ── */
+:root { --nav-h: 128px; }
+.app-main { padding-top: var(--nav-h); }
+@media (min-width: 1024px) {
+  :root { --nav-h: 0px; }
+  .app-main { padding-left: 14rem; padding-right: 20rem; }
+}

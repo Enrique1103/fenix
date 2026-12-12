@@ -576,7 +576,7 @@ export default function HabitTrackerPage() {
   return (
     <div className="min-h-screen bg-zinc-950">
       {/* Sticky header */}
-      <div className="sticky top-[128px] z-20 bg-[var(--sticky-bg)] border-b border-slate-700/40 px-4 pt-2 pb-2">
+      <div className="sticky top-[var(--nav-h)] z-20 bg-[var(--sticky-bg)] border-b border-slate-700/40 px-4 pt-2 pb-2">
 
         {/* 3 cards */}
         <div className="grid grid-cols-3 gap-2 mb-2">
@@ -700,7 +700,7 @@ export default function HabitTrackerPage() {
       {/* FAB */}
       <button
         onClick={() => setHabitModal(true)}
-        className="fixed bottom-24 right-4 w-12 h-12 bg-amber-400 hover:bg-amber-300 text-zinc-950 active:scale-95 rounded-full flex items-center justify-center shadow-lg shadow-green-500/25 z-30 transition-all"
+        className="fixed bottom-24 right-4 lg:right-[21rem] lg:bottom-6 w-12 h-12 bg-amber-400 hover:bg-amber-300 text-zinc-950 active:scale-95 rounded-full flex items-center justify-center shadow-lg shadow-green-500/25 z-30 transition-all"
       >
         <Settings2 size={20} className="text-black"/>
       </button>

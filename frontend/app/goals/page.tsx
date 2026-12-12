@@ -619,7 +619,7 @@ export default function GoalsPage() {
     <div className="min-h-screen bg-zinc-950 pb-10">
 
       {/* Header */}
-      <div className="px-4 pt-4 pb-4 bg-[var(--sticky-bg)] border-b border-slate-700/40 sticky top-[128px] z-10">
+      <div className="px-4 pt-4 pb-4 bg-[var(--sticky-bg)] border-b border-slate-700/40 sticky top-[var(--nav-h)] z-10">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-lg font-bold">Metas</h1>
