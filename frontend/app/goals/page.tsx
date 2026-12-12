@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import GoalMilestones from "@/components/goal-milestones"
 import { useGoals, useHabits } from "@/lib/swr-hooks"
 import {
   Plus, Pencil, Trash2, X, Check, CalendarDays,
@@ -275,6 +276,9 @@ function GoalCardItem({ goal, habits, progress, onEdit, onDelete, onComplete }: 
             onEdit={onEdit} onDelete={onDelete} onComplete={onComplete}/>
         </div>
       )}
+      <div className="px-4 pb-4">
+        <GoalMilestones goalId={goal.id}/>
+      </div>
     </div>
   )
 }
