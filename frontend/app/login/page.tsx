@@ -77,7 +77,7 @@ export default function LoginPage() {
         style={{ fontFamily: "var(--font-serif)" }}>
         FÉNIX
       </h1>
-      <p className="text-amber-200/55 text-[13px] italic mt-1.5 text-center max-w-xs"
+      <p className="text-amber-200/80 text-[14px] italic mt-1.5 text-center max-w-xs"
         style={{ fontFamily: "var(--font-serif)" }}>
         &ldquo;Lo fácil nunca hizo historia&rdquo;
       </p>
@@ -87,23 +87,27 @@ export default function LoginPage() {
 
         <input
           type="email"
+          aria-label="Correo electrónico"
+          autoComplete="email"
           placeholder="Correo electrónico"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          className="w-full px-4 py-3 rounded-xl bg-zinc-900/70 border border-slate-700/50 text-zinc-100
-            placeholder:text-zinc-500 text-sm outline-none focus:border-amber-400/50
-            focus:ring-1 focus:ring-amber-400/20 transition-all"
+          className="w-full px-4 py-3 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-100 text-[15px]
+            placeholder:text-zinc-500 outline-none focus:border-amber-400
+            focus:ring-2 focus:ring-amber-400/25 transition-all"
         />
         <input
           type="password"
+          aria-label="Contraseña"
+          autoComplete="current-password"
           placeholder="Contraseña"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
-          className="w-full px-4 py-3 rounded-xl bg-zinc-900/70 border border-slate-700/50 text-zinc-100
-            placeholder:text-zinc-500 text-sm outline-none focus:border-amber-400/50
-            focus:ring-1 focus:ring-amber-400/20 transition-all"
+          className="w-full px-4 py-3 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-100 text-[15px]
+            placeholder:text-zinc-500 outline-none focus:border-amber-400
+            focus:ring-2 focus:ring-amber-400/25 transition-all"
         />
 
         {error   && <p className="text-red-400 text-xs text-center">{error}</p>}
