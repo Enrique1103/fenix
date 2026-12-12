@@ -3,12 +3,13 @@
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
-import { Activity, ListTodo, Target, Lightbulb, BarChart2, CalendarCheck, Settings, Sun, Moon } from "lucide-react"
+import { CalendarDays, Activity, ListTodo, Target, Lightbulb, BarChart2, CalendarCheck, Settings, Sun, Moon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useAuth } from "@/context/auth-context"
 
 // Menú lateral de la laptop (maqueta "Fénix en cada dispositivo").
 const NAV_MAIN = [
+  { href: "/hoy",    icon: CalendarDays, label: "Hoy" },
   { href: "/",       icon: Activity,  label: "Hábitos" },
   { href: "/tareas", icon: ListTodo,  label: "Tareas"  },
   { href: "/goals",  icon: Target,    label: "Metas"   },
