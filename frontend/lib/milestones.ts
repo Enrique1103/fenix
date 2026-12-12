@@ -57,3 +57,11 @@ export function milestoneLevels(all: Milestone[]): Milestone[][] {
   all.forEach(m => { const l = depth.get(m.id)!; (levels[l] ??= []).push(m) })
   return levels.filter(Boolean)
 }
+
+/** Hitos cumplidos de todas las metas, para la pestaña Logros. */
+export async function getCompletedMilestones(): Promise<{ id: number; title: string; done_at: string; goal: string }[]> {
+  const rows = check(await supabase.from("milestones").select("id, title, done_at, goals(title)")
+    .not("done_at", "is", null).order("done_at", { ascending: false })) as unknown as
+    { id: number; title: string; done_at: string; goals: { title: string } | null }[]
+  return rows.map(r => ({ id: r.id, title: r.title, done_at: r.done_at, goal: r.goals?.title ?? "" }))
+}

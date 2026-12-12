@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import useSWR from "swr"
 import { ChevronLeft, ChevronRight, Check, Moon, X, Flame as FlameIcon, AlertTriangle, Star, SlidersHorizontal } from "lucide-react"
 import { useHabits } from "@/lib/swr-hooks"
@@ -21,6 +21,8 @@ const FLAME_STYLE: Record<string, { color: string; size: number; glow: string }>
   fuego:  { color: "#F2672E",      size: 38, glow: "0 0 30px rgba(242,103,46,.5)" },
   fenix:  { color: "#EF4444",      size: 44, glow: "0 0 40px rgba(239,68,68,.55)" },
 }
+
+const TIER_FROM: Record<string, number> = { chispa: 1, llama: 7, fuego: 30, fenix: 100 }
 
 function addDays(d: Date, n: number) { const r = new Date(d); r.setDate(r.getDate() + n); return r }
 
@@ -87,6 +89,16 @@ export default function HoyPage() {
   const fs = FLAME_STYLE[flame.key]
   const toNext = flame.next ? flame.next - days : 0
   const tierPct = flame.next ? Math.round(((days - flame.from) / (flame.next - flame.from)) * 100) : 100
+  // Subió de nivel la llama: celebración a pantalla completa (una vez por nivel).
+  const [levelUp, setLevelUp] = useState<string | null>(null)
+  useEffect(() => {
+    if (!streak) return
+    const order = ["none", "chispa", "llama", "fuego", "fenix"]
+    const last = localStorage.getItem("fenix-flame-tier") ?? "none"
+    if (order.indexOf(flame.key) > order.indexOf(last) && flame.key !== "none") setLevelUp(flame.key)
+    localStorage.setItem("fenix-flame-tier", flame.key)
+  }, [streak, flame.key])
+
   const atRisk = isToday && days > 0 && !fenixDay && habits.length > 0
   const lateHour = new Date().getHours() >= 18
 
@@ -237,6 +249,22 @@ export default function HoyPage() {
       </section>
 
       {err && <p className="mt-3 text-sm text-red-400">{err}</p>}
+
+      {levelUp && (
+        <button onClick={() => setLevelUp(null)} aria-label="Cerrar"
+          className="fixed inset-0 z-[100] grid place-items-center bg-black/80 backdrop-blur-sm flame-pop-bg">
+          <div className="text-center">
+            <div className="flame-pop mx-auto w-40 h-40 rounded-full grid place-items-center"
+              style={{ boxShadow: `0 0 120px 20px ${FLAME_STYLE[levelUp].color}`, background: "radial-gradient(circle, rgba(255,255,255,.08), transparent 70%)" }}>
+              <FlameIcon size={110} color={FLAME_STYLE[levelUp].color} fill={FLAME_STYLE[levelUp].color} fillOpacity={0.35} strokeWidth={1.6} />
+            </div>
+            <p className="mt-6 text-sm uppercase tracking-[0.3em] text-zinc-300">Nuevo nivel</p>
+            <p className="text-4xl font-bold text-white mt-1">{flameFor(TIER_FROM[levelUp]).label}</p>
+            <p className="text-zinc-300 mt-2">{days} {days === 1 ? "Día Fénix" : "Días Fénix"} seguidos</p>
+            <p className="text-xs text-zinc-500 mt-6">Tocá para seguir</p>
+          </div>
+        </button>
+      )}
     </div>
   )
 }
