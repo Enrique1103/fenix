@@ -19,7 +19,7 @@ export default function QuoteBanner() {
   if (!quote) return null
   return (
     <section className="hidden md:block px-8 pt-6">
-      <blockquote className="flex items-start gap-4 rounded-2xl border border-amber-400/30 border-l-4 border-l-amber-400 bg-amber-400/[0.07] px-5 py-4">
+      <blockquote className="flex items-start gap-4 rounded-2xl border border-amber-400/30 border-l-4 border-l-amber-400 bg-amber-400/[0.07] quote-box px-5 py-4">
         <span className="mt-1 w-9 h-9 shrink-0 rounded-xl bg-amber-400/15 text-amber-400 flex items-center justify-center">
           <Quote size={17} />
         </span>

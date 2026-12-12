@@ -71,29 +71,29 @@
   color-scheme: dark;
 }
 
-/* ── Tema claro: misma paleta, escala invertida ── */
+/* ── Tema claro: blanco y gris frío muy claro, escala invertida ── */
 [data-theme="light"] {
-  --g-50:  #15110D;
-  --g-100: #241C15;
-  --g-200: #2E251C;
-  --g-300: #4A3F33;
-  --g-400: #6B6156;
-  --g-500: #85796B;
-  --g-600: #A89C8C;
-  --g-700: #E6DDD0;
+  --g-50:  #0E131A;
+  --g-100: #18202B;
+  --g-200: #232C38;
+  --g-300: #3B4554;
+  --g-400: #5B6574;
+  --g-500: #7A8494;
+  --g-600: #A2AAB6;
+  --g-700: #E3E7ED;
   --g-800: #FFFFFF;
-  --g-900: #F6F1EA;
-  --g-950: #FAF7F2;
+  --g-900: #F3F5F8;
+  --g-950: #F7F8FA;
   --amber-soft: #7A4E0E;
 
-  --background: #FAF7F2;
-  --foreground: #241C15;
-  --nav-bg:     #F4EEE5;
-  --nav-border: #E6DDD0;
-  --sticky-bg:  #FAF7F2;
+  --background: #F7F8FA;
+  --foreground: #18202B;
+  --nav-bg:     #FFFFFF;
+  --nav-border: #E8EBF0;
+  --sticky-bg:  #F7F8FA;
   --card:       #FFFFFF;
-  --card-line:  #ECE4D8;
-  --card-shadow: 0 1px 2px rgba(60,40,20,0.05), 0 4px 16px rgba(60,40,20,0.05);
+  --card-line:  #E8EBF0;
+  --card-shadow: 0 1px 2px rgba(16,24,40,0.04), 0 4px 16px rgba(16,24,40,0.05);
   color-scheme: light;
 }
 
@@ -189,3 +189,6 @@ select option { background-color: var(--g-900); color: var(--g-100); }
   :root { --nav-h: 0px; }
   .app-main { padding-left: 14rem; }
 }
+
+/* Frase: recuadro ámbar pálido en tema claro */
+[data-theme="light"] .quote-box { background: #FFF8E8; border-color: #F6D9A4; border-left-color: #EF9F27; }
