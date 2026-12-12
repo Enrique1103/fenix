@@ -156,7 +156,7 @@ export default function HoyPage() {
             {complete ? "Día completo ✓" : `${doneCount} de ${activeCount}`}
           </span>
         </div>
-        {!habits.length && <p className="px-3 py-6 text-sm text-zinc-500">Todavía no tenés hábitos. Crealos en Hábitos.</p>}
+        {!habits.length && <p className="px-3 py-6 text-sm text-zinc-500">Todavía no tenés hábitos. Crealos en Hábitos, desde la laptop.</p>}
         <ul>
           {habits.map(h => {
             const e = day[h.id]

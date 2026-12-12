@@ -677,6 +677,25 @@ export default function GoalsPage() {
           />
         ) : (
           <>
+            {/* Celular: metas en carrusel (deslizar de costado) */}
+            <div className="md:hidden -mx-4">
+              <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory px-4 pb-2 [scrollbar-width:none]">
+                {[...shortGoals, ...longGoals].map(goal => (
+                  <div key={goal.id} className="snap-center shrink-0 w-[86vw] max-w-[420px]">
+                    <GoalItemWithProgress
+                      goal={goal} habits={habits}
+                      onEdit={() => { setEditing(goal); setShowModal(true) }}
+                      onDelete={() => handleDelete(goal.id)}
+                      onComplete={() => handleComplete(goal.id)}
+                    />
+                  </div>
+                ))}
+              </div>
+              {shortGoals.length + longGoals.length > 1 && (
+                <p className="text-center text-xs text-zinc-500 mt-1">Deslizá para ver tus {shortGoals.length + longGoals.length} metas</p>
+              )}
+            </div>
+            <div className="hidden md:block space-y-3">
             {shortGoals.length > 0 && (
               <>
                 <p className="text-[10px] uppercase tracking-widest text-zinc-600 px-1">Corto plazo</p>
@@ -704,6 +723,7 @@ export default function GoalsPage() {
                 ))}
               </>
             )}
+            </div>
           </>
         )}
       </div>

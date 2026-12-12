@@ -2,7 +2,7 @@
   "name": "FÉNIX",
   "short_name": "FÉNIX",
   "description": "Lo fácil nunca hizo historia",
-  "start_url": "/",
+  "start_url": "/hoy",
   "display": "standalone",
   "background_color": "#10151D",
   "theme_color": "#10151D",

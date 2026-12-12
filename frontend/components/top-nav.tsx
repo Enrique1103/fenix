@@ -3,16 +3,15 @@
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
-import { CalendarDays, Activity, BarChart2, Target, Settings, Sun, Moon } from "lucide-react"
+import { CalendarDays, Target, Settings, Sun, Moon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { getDailyQuotes, getSettings } from "@/lib/quote-utils"
 import { Quote } from "@/lib/quotes"
 
+// En el celular solo Hoy y Metas (decisión de Luis); la frase va abajo.
 const NAV_MAIN = [
-  { href: "/hoy",      icon: CalendarDays,  label: "Hoy"          },
-  { href: "/",         icon: Activity,      label: "Hábitos"      },
-  { href: "/stats",    icon: BarChart2,     label: "Estadísticas" },
-  { href: "/goals",    icon: Target,        label: "Metas"        },
+  { href: "/hoy",   icon: CalendarDays, label: "Hoy"   },
+  { href: "/goals", icon: Target,       label: "Metas" },
 ]
 
 const NAV_RIGHT = [
@@ -67,7 +66,7 @@ export default function TopNav() {
                   }`}
               >
                 <Icon size={14} strokeWidth={active ? 2.5 : 1.8} />
-                <span className="hidden sm:inline">{label}</span>
+                <span>{label}</span>
               </Link>
             )
           })}
