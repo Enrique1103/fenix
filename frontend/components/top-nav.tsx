@@ -116,7 +116,6 @@ export default function TopNav() {
             alt="FÉNIX"
             width={64}
             height={64}
-            quality={100}
             unoptimized
             className="w-full h-full object-cover"
           />

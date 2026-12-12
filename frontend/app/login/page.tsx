@@ -67,6 +67,7 @@ export default function LoginPage() {
           src="/fenix-icon-transparent.png"
           alt="FÉNIX"
           fill
+          sizes="128px"
           className="object-contain"
           priority
         />

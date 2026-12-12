@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase"
 
 export default function SettingsPage() {
   const [confirm, setConfirm]   = useState<null | "month" | "all">(null)
+  const [typed, setTyped]       = useState("")
   const [settings, setSettings] = useState<QuoteSettings>({
     habitTime: "21:00", quoteTime: "07:30", quoteCount: 1,
   })
@@ -30,7 +31,8 @@ export default function SettingsPage() {
   }
 
   async function handleResetAll() {
-    await resetAll(); setConfirm(null)
+    if (typed.trim().toUpperCase() !== "BORRAR") return
+    await resetAll(); setConfirm(null); setTyped("")
   }
 
   return (
@@ -169,13 +171,19 @@ export default function SettingsPage() {
                 ? "Se borrarán todos los registros del mes actual. Esta acción no se puede deshacer."
                 : "Se borrarán TODOS los registros. Esta acción es irreversible."}
             </p>
+            {confirm === "all" && (
+              <input value={typed} onChange={e => setTyped(e.target.value)} autoFocus
+                aria-label="Escribí BORRAR para confirmar" placeholder="Escribí BORRAR para confirmar"
+                className="w-full mb-4 px-3 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm outline-none focus:border-red-500" />
+            )}
             <div className="flex gap-3">
-              <button onClick={() => setConfirm(null)}
+              <button onClick={() => { setConfirm(null); setTyped("") }}
                 className="flex-1 py-2.5 rounded-xl bg-zinc-800 text-sm font-medium hover:bg-zinc-700 transition-colors">
                 Cancelar
               </button>
               <button onClick={confirm === "month" ? handleResetMonth : handleResetAll}
-                className="flex-1 py-2.5 rounded-xl bg-red-500 text-sm font-medium hover:bg-red-600 transition-colors">
+                disabled={confirm === "all" && typed.trim().toUpperCase() !== "BORRAR"}
+                className="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-sm font-medium hover:bg-red-600 transition-colors disabled:opacity-40 disabled:hover:bg-red-500">
                 Confirmar
               </button>
             </div>
