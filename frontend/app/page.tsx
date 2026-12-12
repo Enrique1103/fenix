@@ -700,7 +700,7 @@ export default function HabitTrackerPage() {
       {/* FAB */}
       <button
         onClick={() => setHabitModal(true)}
-        className="fixed bottom-24 right-4 lg:right-[21rem] lg:bottom-6 w-12 h-12 bg-amber-400 hover:bg-amber-300 text-zinc-950 active:scale-95 rounded-full flex items-center justify-center shadow-lg shadow-green-500/25 z-30 transition-all"
+        className="fixed bottom-24 right-4 lg:bottom-6 w-12 h-12 bg-amber-400 hover:bg-amber-300 text-zinc-950 active:scale-95 rounded-full flex items-center justify-center shadow-lg shadow-green-500/25 z-30 transition-all"
       >
         <Settings2 size={20} className="text-black"/>
       </button>

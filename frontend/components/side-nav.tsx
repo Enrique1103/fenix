@@ -5,8 +5,6 @@ import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { Activity, ListTodo, Target, Lightbulb, BarChart2, CalendarCheck, Settings, Sun, Moon } from "lucide-react"
 import { useEffect, useState } from "react"
-import { getDailyQuotes, getSettings } from "@/lib/quote-utils"
-import { Quote } from "@/lib/quotes"
 
 // Menú lateral de la laptop (maqueta "Fénix en cada dispositivo").
 const NAV_MAIN = [
@@ -42,13 +40,9 @@ function NavItem({ href, icon: Icon, label, active, sub }: {
 
 export default function SideNav() {
   const pathname = usePathname()
-  const [quote, setQuote] = useState<Quote | null>(null)
   const [theme, setTheme] = useState<"dark" | "light">("dark")
 
   useEffect(() => {
-    const { quoteCount } = getSettings()
-    const q = getDailyQuotes(quoteCount)
-    if (q.length > 0) setQuote(q[0])
     setTheme((localStorage.getItem("fenix-theme") ?? "dark") as "dark" | "light")
   }, [])
 
@@ -77,18 +71,7 @@ export default function SideNav() {
       <p className="px-3 pt-4 pb-1 text-xs font-medium text-zinc-500">Más</p>
       {NAV_MAS.map(n => <NavItem key={n.href} {...n} sub active={pathname === n.href} />)}
 
-      <div className="mt-auto flex flex-col gap-3">
-        {quote && (
-          <div className="px-2">
-            <p className="text-[12px] text-amber-200/80 leading-snug line-clamp-4"
-              style={{ fontFamily: "var(--font-serif)", fontStyle: "italic" }}>
-              &ldquo;{quote.text}&rdquo;
-            </p>
-            <p className="text-[11px] text-amber-500/60 mt-1" style={{ fontFamily: "var(--font-serif)" }}>
-              — {quote.author}
-            </p>
-          </div>
-        )}
+      <div className="mt-auto">
         <button
           onClick={toggleTheme}
           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60"
