@@ -576,51 +576,51 @@ export default function HabitTrackerPage() {
   return (
     <div className="min-h-screen bg-zinc-950">
       {/* Sticky header */}
-      <div className="sticky top-[var(--nav-h)] z-20 bg-[var(--sticky-bg)] border-b border-slate-700/40 px-4 pt-2 pb-2">
+      <div className="sticky top-[var(--nav-h)] z-20 bg-[var(--sticky-bg)] border-b border-slate-700/40 px-4 pt-2 pb-2 lg:px-8 lg:py-4">
 
         {/* 3 cards */}
-        <div className="grid grid-cols-3 gap-2 mb-2">
+        <div className="grid grid-cols-3 gap-2 mb-2 lg:flex lg:gap-3 lg:mb-0">
 
           {/* Mes */}
-          <div className="rounded-lg px-1.5 py-1.5 flex flex-col items-center gap-0.5 bg-zinc-800/50 border border-slate-700/30">
+          <div className="rounded-lg px-1.5 py-1.5 flex flex-col items-center gap-0.5 bg-zinc-800/50 border border-slate-700/30 lg:w-40 lg:rounded-xl lg:px-2 lg:py-2 lg:gap-1">
             <div className="flex items-center justify-between w-full">
               <button onClick={prevMonth} className="p-0.5 rounded hover:bg-zinc-700 transition-colors text-zinc-400">
-                <ChevronLeft size={10}/>
+                <ChevronLeft size={10} className="lg:w-4 lg:h-4"/>
               </button>
-              <span className="text-[10px] font-bold text-zinc-200 leading-none">
+              <span className="text-[10px] font-bold text-zinc-200 leading-none lg:text-sm">
                 {MONTHS[month - 1].slice(0, 3)} {String(year).slice(2)}
               </span>
               <button onClick={nextMonth} className="p-0.5 rounded hover:bg-zinc-700 transition-colors text-zinc-400">
-                <ChevronRight size={10}/>
+                <ChevronRight size={10} className="lg:w-4 lg:h-4"/>
               </button>
             </div>
-            <p className="text-[8px] text-zinc-600 leading-none">Período</p>
+            <p className="text-[8px] text-zinc-600 leading-none lg:text-[11px] lg:text-zinc-500">Período</p>
           </div>
 
           {/* Índice de Resiliencia */}
-          <div className={`rounded-lg px-2 py-1.5 flex flex-col gap-0.5
+          <div className={`rounded-lg px-2 py-1.5 flex flex-col gap-0.5 lg:w-40 lg:rounded-xl lg:px-3.5 lg:py-2 lg:gap-1
             ${streakData.streak_current > 0 ? "bg-amber-500/10 border border-amber-500/25" : "bg-zinc-800/50 border border-slate-700/30"}`}>
             <div className="flex items-center gap-1">
               <Flame size={11} className={streakData.streak_current > 0 ? "text-amber-400" : "text-zinc-500"}/>
-              <span className={`text-sm font-bold tabular-nums leading-none ${streakData.streak_current > 0 ? "text-amber-400" : "text-zinc-500"}`}>
+              <span className={`text-sm font-bold tabular-nums leading-none lg:text-lg ${streakData.streak_current > 0 ? "text-amber-400" : "text-zinc-500"}`}>
                 {streakData.streak_current}
               </span>
             </div>
-            <p className="text-[8px] text-zinc-500 leading-none">Índice Resiliencia</p>
+            <p className="text-[8px] text-zinc-500 leading-none lg:text-[11px]">Índice Resiliencia</p>
           </div>
 
           {/* vs mes anterior */}
-          <div className={`rounded-lg px-2 py-1.5 flex flex-col gap-0.5
+          <div className={`rounded-lg px-2 py-1.5 flex flex-col gap-0.5 lg:w-40 lg:rounded-xl lg:px-3.5 lg:py-2 lg:gap-1
             ${diffPct >= 0 ? "bg-green-500/10 border border-green-500/20" : "bg-red-500/10 border border-red-500/20"}`}>
             <div className="flex items-center gap-1">
               {diffPct >= 0
                 ? <TrendingUp size={11} className="text-green-400"/>
                 : <TrendingDown size={11} className="text-red-400"/>}
-              <span className={`text-sm font-bold tabular-nums leading-none ${diffClass(diffPct)}`}>
+              <span className={`text-sm font-bold tabular-nums leading-none lg:text-lg ${diffClass(diffPct)}`}>
                 {diffPct >= 0 ? "+" : ""}{diffPct}%
               </span>
             </div>
-            <p className="text-[8px] text-zinc-500 leading-none">vs mes anterior</p>
+            <p className="text-[8px] text-zinc-500 leading-none lg:text-[11px]">vs mes anterior</p>
           </div>
         </div>
 
