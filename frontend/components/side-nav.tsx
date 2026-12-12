@@ -5,6 +5,7 @@ import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { Activity, ListTodo, Target, Lightbulb, BarChart2, CalendarCheck, Settings, Sun, Moon } from "lucide-react"
 import { useEffect, useState } from "react"
+import { useAuth } from "@/context/auth-context"
 
 // Menú lateral de la laptop (maqueta "Fénix en cada dispositivo").
 const NAV_MAIN = [
@@ -40,6 +41,7 @@ function NavItem({ href, icon: Icon, label, active, sub }: {
 
 export default function SideNav() {
   const pathname = usePathname()
+  const { user } = useAuth()
   const [theme, setTheme] = useState<"dark" | "light">("dark")
 
   useEffect(() => {
@@ -71,14 +73,29 @@ export default function SideNav() {
       <p className="px-3 pt-4 pb-1 text-xs font-medium text-zinc-500">Más</p>
       {NAV_MAS.map(n => <NavItem key={n.href} {...n} sub active={pathname === n.href} />)}
 
-      <div className="mt-auto">
+      <div className="mt-auto -mx-3 border-t border-zinc-700/60">
         <button
           onClick={toggleTheme}
-          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60"
+          role="switch"
+          aria-checked={theme === "light"}
+          className="w-full flex items-center gap-2.5 px-6 py-3 text-[13px] text-zinc-400 hover:text-zinc-100"
         >
           {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
-          {theme === "dark" ? "Tema claro" : "Tema oscuro"}
+          <span className="flex-1 text-left">Tema claro</span>
+          <span className={`w-9 h-5 rounded-full p-0.5 transition-colors ${theme === "light" ? "bg-amber-400" : "bg-zinc-700"}`}>
+            <span className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${theme === "light" ? "translate-x-4" : ""}`} />
+          </span>
         </button>
+        {user && (
+          <div className="flex items-center gap-2.5 px-6 py-3 border-t border-zinc-700/60">
+            <span className="w-8 h-8 rounded-full bg-amber-400/15 text-amber-400 text-sm font-bold flex items-center justify-center shrink-0">
+              {(user.email ?? "?").charAt(0).toUpperCase()}
+            </span>
+            <span className="min-w-0 flex-1 text-[13px] text-zinc-300 truncate" title={user.email ?? ""}>
+              {(user.email ?? "").split("@")[0]}
+            </span>
+          </div>
+        )}
       </div>
     </aside>
   )
