@@ -1,4 +1,4 @@
-const CACHE = "fenix-v3"
+const CACHE = "fenix-v4"
 
 self.addEventListener("install", (e) => {
   self.skipWaiting()
@@ -16,6 +16,8 @@ self.addEventListener("activate", (e) => {
 // Solo cachear assets estáticos — NUNCA navigation ni manifest (permite actualizaciones de PWA)
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return
+  // En desarrollo (localhost) no cachear nada: los archivos cambian con cada edición.
+  if (self.location.hostname === "localhost" || self.location.hostname === "127.0.0.1") return
   if (e.request.mode === "navigate") return
 
   const url = new URL(e.request.url)

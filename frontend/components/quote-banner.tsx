@@ -17,7 +17,7 @@ export default function QuoteBanner() {
 
   if (!quote) return null
   return (
-    <section className="hidden lg:block px-8 pt-8 pb-6 border-b border-zinc-700/60">
+    <section className="hidden md:block px-8 pt-8 pb-6 border-b border-zinc-700/60">
       <blockquote className="max-w-4xl">
         <p className="text-[26px] leading-snug text-amber-200"
           style={{ fontFamily: "var(--font-serif)", fontStyle: "italic" }}>
