@@ -45,28 +45,28 @@
   --color-cyan-500: #34B8A0;
 }
 
-/* ── Tema oscuro (por defecto) ── */
+/* ── Tema oscuro (por defecto): gris azulado tipo pizarra ── */
 :root {
-  --g-50:  #FAF7F2;
-  --g-100: #F5EFE6;
-  --g-200: #E8DFD3;
-  --g-300: #D4C9BB;
-  --g-400: #B5A99A;
-  --g-500: #95897B;
-  --g-600: #6E6255;
-  --g-700: #3A3128;
-  --g-800: #272019;
-  --g-900: #1E1914;
-  --g-950: #15110D;
+  --g-50:  #F7F9FC;
+  --g-100: #EEF2F7;
+  --g-200: #DCE2EA;
+  --g-300: #C3CBD6;
+  --g-400: #A3ADBB;
+  --g-500: #838E9E;
+  --g-600: #5E6878;
+  --g-700: #2A3342;
+  --g-800: #1C2430;
+  --g-900: #161D27;
+  --g-950: #10151D;
   --amber-soft: #FAEEDA;
 
-  --background: #15110D;
-  --foreground: #F5EFE6;
-  --nav-bg:     #1A1511;
-  --nav-border: #2E2620;
-  --sticky-bg:  #15110D;
-  --card:       #211B15;
-  --card-line:  #322A21;
+  --background: #10151D;
+  --foreground: #EEF2F7;
+  --nav-bg:     #131922;
+  --nav-border: #222B38;
+  --sticky-bg:  #10151D;
+  --card:       #19212C;
+  --card-line:  #273140;
   --card-shadow: 0 1px 2px rgba(0,0,0,0.35);
   color-scheme: dark;
 }
@@ -167,7 +167,7 @@ select {
   padding: 10px 36px 10px 14px;
   font-size: 14px;
   color: var(--g-100);
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2395897B' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23838E9E' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
   background-repeat: no-repeat;
   background-position: right 12px center;
   cursor: pointer;

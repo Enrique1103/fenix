@@ -44,7 +44,7 @@ function DonutChart({ data, colors, size = 130, cutout = 0.75 }: {
       ctx.closePath()
       const c = colors[i]
       ctx.fillStyle = c.startsWith("var(")
-        ? getComputedStyle(document.documentElement).getPropertyValue(c.slice(4, -1)).trim() || "#3A3128"
+        ? getComputedStyle(document.documentElement).getPropertyValue(c.slice(4, -1)).trim() || "#2A3342"
         : c
       ctx.fill()
       start += sweep
@@ -120,7 +120,7 @@ export default function StatsPage() {
               <div className="relative shrink-0" style={{ width: 130, height: 130 }}>
                 <DonutChart
                   data={[stats?.fulfillment_done ?? 0, stats?.fulfillment_rest ?? 0, stats?.fulfillment_failed ?? 0]}
-                  colors={[semanticColor(pct), "#3A3128", "#ef4444"]}
+                  colors={[semanticColor(pct), "var(--g-700)", "#ef4444"]}
                   size={130}
                   cutout={0.78}
                 />
