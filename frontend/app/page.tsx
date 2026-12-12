@@ -3,6 +3,7 @@
 import Image from "next/image"
 
 import { useState, useEffect, useCallback, useRef } from "react"
+import { useRouter } from "next/navigation"
 import { ChevronLeft, ChevronRight, Flame, TrendingUp, TrendingDown, Plus, Pencil, Trash2, Check, X, GripVertical, Settings2 } from "lucide-react"
 import { setRecord, setMood, createHabit, updateHabit, deleteHabit, reorderHabits } from "@/lib/api"
 import { Habit } from "@/lib/types"
@@ -448,6 +449,12 @@ function HabitManagerModal({
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function HabitTrackerPage() {
+  // En el celular Fénix abre en Hoy (la grilla de hábitos es para la laptop).
+  const router = useRouter()
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 767px)").matches) router.replace("/hoy")
+  }, [router])
+
   const now = new Date()
   const today = toISODate(now)
 
