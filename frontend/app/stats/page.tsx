@@ -77,7 +77,7 @@ export default function StatsPage() {
 
       {/* Header */}
       <div className="px-4 pt-4 pb-4 bg-[var(--sticky-bg)] border-b border-slate-700/40
-        flex items-center justify-between sticky top-[128px] z-10">
+        flex items-center justify-between sticky top-[var(--nav-h)] z-10">
         <button onClick={prevMonth} className="p-2 rounded-xl hover:bg-zinc-800 transition-colors">
           <ChevronLeft size={20}/>
         </button>
