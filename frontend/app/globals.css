@@ -268,7 +268,7 @@ select option { background-color: #272019; color: #F5EFE6; }
 /* ── Layout: barra superior en teléfono, menú lateral en laptop ── */
 :root { --nav-h: 128px; }
 .app-main { padding-top: var(--nav-h); }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   :root { --nav-h: 0px; }
   .app-main { padding-left: 14rem; }
 }

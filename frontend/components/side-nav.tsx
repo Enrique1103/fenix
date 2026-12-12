@@ -55,7 +55,7 @@ export default function SideNav() {
 
   return (
     <aside
-      className="hidden lg:flex fixed inset-y-0 left-0 w-56 z-40 flex-col gap-1 px-3 py-5 border-r border-zinc-700/60"
+      className="hidden md:flex fixed inset-y-0 left-0 w-56 z-40 flex-col gap-1 px-3 py-5 border-r border-zinc-700/60"
       style={{ background: "var(--nav-bg)" }}
     >
       <div className="flex items-center gap-2.5 px-2 pb-5">
