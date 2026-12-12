@@ -16,8 +16,8 @@ interface Pos { x: number; y: number }
 
 // Returns fully-opaque card colors matching the app's gc aesthetic
 function nodeTheme(type: "action" | "mindset", dark: boolean) {
-  const card  = dark ? "#272019" : "#FFFFFF"
-  const cardBorder = dark ? "#3A3128" : "#E2D8CA"
+  const card  = dark ? "#19212C" : "#FFFFFF"
+  const cardBorder = dark ? "#273140" : "#E2D8CA"
   const subtitleColor = dark ? "#5E5245" : "#A39684"
   if (type === "action") return {
     card, cardBorder, subtitleColor,
@@ -498,13 +498,13 @@ export function GoalGraph({ goals, onEdit, onComplete, onDelete }: {
                 {/* Main junction dot */}
                 <circle cx={cx} cy={cy} r={5}
                   fill={isDark ? "#34B8A0" : "#34B8A0"}
-                  stroke={isDark ? "rgba(39,32,25,0.9)" : "rgba(255,255,255,0.9)"}
+                  stroke={isDark ? "rgba(25,33,44,0.9)" : "rgba(255,255,255,0.9)"}
                   strokeWidth={1.5}/>
               </g>
             ) : (
               <circle key={pt} cx={cx} cy={cy} r={3}
                 fill={isDark ? "#5E5245" : "#A39684"}
-                stroke={isDark ? "rgba(39,32,25,0.8)" : "rgba(255,255,255,0.8)"}
+                stroke={isDark ? "rgba(25,33,44,0.8)" : "rgba(255,255,255,0.8)"}
                 strokeWidth={1}/>
             )
           })}
@@ -569,7 +569,7 @@ export function GoalGraph({ goals, onEdit, onComplete, onDelete }: {
           padding: "10px 16px",
           borderRadius: 14,
           boxShadow: "0 8px 32px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.3)",
-          background: isDark ? "rgba(39,32,25,0.97)" : "rgba(255,255,255,0.97)",
+          background: isDark ? "rgba(25,33,44,0.97)" : "rgba(255,255,255,0.97)",
           border: isDark ? "1px solid rgba(71,85,105,0.6)" : "1px solid rgba(148,163,184,0.5)",
           backdropFilter: "blur(16px)",
           WebkitBackdropFilter: "blur(16px)",
