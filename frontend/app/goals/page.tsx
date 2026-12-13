@@ -9,7 +9,7 @@ import {
   Trophy, ImageIcon, Star, Compass,
   Flame, ChevronDown, ListChecks,
 } from "lucide-react"
-import { createGoal, updateGoal, deleteGoal, setFocusGoal, completeGoal, getCompletedGoals, setGoalCheckpoints, sortCheckpoints } from "@/lib/api"
+import { createGoal, updateGoal, deleteGoal, setFocusGoal, completeGoal, getCompletedGoals, setGoalCheckpoints, sortCheckpoints, hasCheckpointsColumn } from "@/lib/api"
 import { getPillars, savePillars } from "@/lib/prefs"
 import { Goal, Checkpoint } from "@/lib/types"
 import { supabase } from "@/lib/supabase"
@@ -457,6 +457,7 @@ function GoalModal({ initial, preset, onSave, onClose }: {
   const startCps = sortCheckpoints(initial?.checkpoints ?? [])
   const [useCps,   setUseCps]   = useState(startCps.length > 0)
   const [cps,      setCps]      = useState<Checkpoint[]>(startCps)
+  const { data: cpColumn } = useSWR("goals-checkpoints-column", hasCheckpointsColumn, { revalidateOnFocus: false })
   const [title,    setTitle]    = useState(initial?.title ?? preset ?? "")
   const [deadline, setDeadline] = useState(initial?.deadline ?? "")
   const [why,      setWhy]      = useState(initial?.why ?? initial?.commitment ?? "")
@@ -538,6 +539,12 @@ function GoalModal({ initial, preset, onSave, onClose }: {
             </label>
             <p className="text-xs text-zinc-500">Puntos de control con fecha que te dicen si vas a tiempo.</p>
             <TracyTip text="Si tu meta es grande, divídela en metas más pequeñas con su propia fecha. Cada hito debe ser medible: un número o un hecho que puedas comprobar. Si no llegas a tiempo, pon una nueva fecha y sigue adelante: no hay metas irreales, solo plazos irreales. Y celebra cada hito que alcances."/>
+            {useCps && cpColumn === false && (
+              <p className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-400 leading-snug">
+                Falta un paso para que los hitos se guarden: en Supabase (proyecto ngqr…) abre SQL Editor, pega el archivo
+                20261213300000_metas_hitos.sql y toca Run. Después recarga esta página.
+              </p>
+            )}
             {useCps && (
               <div className="space-y-1.5 pt-1">
                 {cps.map((c, i) => (
