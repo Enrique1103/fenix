@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import useSWR from "swr"
-import { Check, GripVertical, Plus, Trash2, X, Network, List as ListIcon } from "lucide-react"
+import { Check, GripVertical, Plus, Trash2, X, Network, List as ListIcon, ArrowLeft, ArrowRight, MoreHorizontal, CornerDownRight } from "lucide-react"
 import TracyTip from "@/components/tracy-tip"
 import {
   getMilestones, createMilestone, renameMilestone, setMilestoneDone, deleteMilestone,
@@ -10,11 +10,14 @@ import {
   type Milestone, type StepNode, type DropMode,
 } from "@/lib/milestones"
 
-// Árbol de pasos de una meta. Dos vistas con los mismos datos, casillas y arrastre:
+// Árbol de pasos de una meta. Dos vistas con los mismos datos, casillas y botones:
 // lista con sangría y organigrama (la meta arriba, los pasos debajo).
-// Arrastre (desde el asa ⋮⋮): soltar en el borde de un paso = antes/después; en el medio = subpaso.
+// Reordenar y anidar van separados:
+// - Arrastrar solo cambia el orden entre pasos del mismo nivel (línea naranja donde cae).
+// - → hace al paso subpaso del de arriba, ← lo sube un nivel (Tab / Shift+Tab).
+// - "Mover debajo de…" lo lleva, con sus subpasos, a cualquier otro paso o a la meta.
 
-type Drop = { targetId: number | null; mode: DropMode }
+type Drop = { targetId: number; mode: "before" | "after" }
 type AddAt = { parentId: number | null } | null
 
 const GREEN = "#1f7f6d"
@@ -36,6 +39,8 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
   const [msg, setMsg]         = useState("")
   const [drag, setDrag]       = useState<{ id: number; title: string; x: number; y: number } | null>(null)
   const [drop, setDrop]       = useState<Drop | null>(null)
+  const [menu, setMenu]       = useState<{ id: number; x: number; y: number } | null>(null)
+  const [moving, setMoving]   = useState<number | null>(null)
   const dropRef = useRef<Drop | null>(null)
   const orgRef  = useRef<HTMLDivElement>(null)
   // Al abrir el organigrama, centrarlo en la meta (en el celular queda más ancho que la pantalla).
@@ -50,7 +55,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
 
   async function run(fn: () => Promise<unknown>) {
     try { await fn(); setMsg("") }
-    catch (e) { setMsg(e instanceof Error && e.message === "No se borró el paso" ? "No se pudo borrar el paso. Avísame y lo reviso." : treeReady ? "No se pudo guardar. Prueba de nuevo." : "Para usar subpasos y arrastrar, ejecuta la migración de pasos en Supabase.") }
+    catch (e) { setMsg(e instanceof Error && e.message === "No se borró el paso" ? "No se pudo borrar el paso. Avísame y lo reviso." : treeReady ? "No se pudo guardar. Prueba de nuevo." : "Para usar subpasos y mover pasos, ejecuta la migración de pasos en Supabase.") }
     await mutate()
   }
 
@@ -85,61 +90,131 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
     await run(() => deleteMilestone(id))
   }
 
-  // ── Arrastre ────────────────────────────────────────────────────────────────
+  function confirmRemove(id: number) {
+    const n = subtreeIds(rows, id).size - 1
+    if (n > 0 && !window.confirm(`Este paso tiene ${n} ${n === 1 ? "subpaso" : "subpasos"}. ¿Borrar todo?`)) return
+    remove(id)
+  }
+
+  // ── Mover (→, ←, "Mover debajo de…" y arrastre) ─────────────────────────────
+  const siblingsOf = (m: Milestone) => sortSteps(rows.filter(r => (r.parent_id ?? null) === (m.parent_id ?? null)))
+  function canIndent(id: number) {
+    const m = rows.find(r => r.id === id)
+    return !!m && siblingsOf(m).findIndex(r => r.id === id) > 0
+  }
+  function canOutdent(id: number) {
+    return rows.find(r => r.id === id)?.parent_id != null
+  }
+
+  function focusTitle(id: number) {
+    setTimeout(() => {
+      const els = document.querySelectorAll<HTMLElement>(`[data-step-title="${goalId}-${id}"]`)
+      ;[...els].find(el => el.offsetParent !== null)?.focus()
+    }, 60)
+  }
+
+  async function applyMove(id: number, targetId: number | null, mode: DropMode, newTitle?: string) {
+    if (!treeReady) { setMsg("Para mover pasos, ejecuta la migración de pasos en Supabase."); return }
+    const plan = planMove(rows, id, targetId, mode)
+    if (!plan) return
+    const m = rows.find(r => r.id === id)
+    const t = newTitle?.trim()
+    const renamed = t && t !== m?.title ? t : null
+    if (plan.changes.length === 0 && !renamed) return
+    mutate(sortSteps(plan.rows.map(r => r.id === id && renamed ? { ...r, title: renamed } : r)), false)
+    await run(() => Promise.all([
+      saveMoves(plan.changes),
+      renamed ? renameMilestone(id, renamed) : null,
+    ]))
+  }
+
+  /** dir 1 = → (subpaso del de arriba), -1 = ← (subir un nivel). */
+  function shift(id: number, dir: 1 | -1, newTitle?: string) {
+    const m = rows.find(r => r.id === id)
+    if (!m) return
+    if (dir === 1) {
+      const sib = siblingsOf(m)
+      const i = sib.findIndex(r => r.id === id)
+      if (i <= 0) return
+      applyMove(id, sib[i - 1].id, "inside", newTitle)
+    } else {
+      if (m.parent_id == null) return
+      applyMove(id, m.parent_id, "after", newTitle)
+    }
+    if (editing !== id) focusTitle(id)
+  }
+
   function startDrag(e: React.PointerEvent, m: Milestone) {
-    if (!treeReady) { setMsg("Para arrastrar pasos, ejecuta la migración de pasos en Supabase."); return }
-    e.preventDefault()
-    const el = e.currentTarget as HTMLElement
-    el.setPointerCapture(e.pointerId)
-    const forbidden = subtreeIds(rows, m.id)
+    if (e.button !== 0 || editing === m.id) return
+    const tgt = e.target as HTMLElement
+    if (tgt.closest("input, textarea")) return
+    if (!treeReady) { setMsg("Para mover pasos, ejecuta la migración de pasos en Supabase."); return }
+    if (tgt.closest("[data-grip]")) e.preventDefault()
+    const parent = m.parent_id ?? null
+    const byId = new Map(rows.map(r => [r.id, r]))
     const sx = e.clientX, sy = e.clientY
     let started = false
-    document.body.style.userSelect = "none"
 
     const move = (ev: PointerEvent) => {
-      if (!started && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return
-      started = true
+      if (!started) {
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return
+        started = true
+        document.body.style.userSelect = "none"
+      }
       setDrag({ id: m.id, title: m.title, x: ev.clientX, y: ev.clientY })
       let d: Drop | null = null
       for (const hit of document.elementsFromPoint(ev.clientX, ev.clientY)) {
         const t = (hit as HTMLElement).closest?.("[data-step-drop]") as HTMLElement | null
         if (!t || t.dataset.goal !== String(goalId)) continue
-        const raw = t.dataset.stepDrop!
-        if (raw === "root") { d = { targetId: null, mode: "inside" }; break }
-        const id = Number(raw)
-        if (forbidden.has(id)) break
+        // Subir desde el paso de abajo del mouse hasta el que está en el mismo nivel que el arrastrado.
+        let id: number | null = Number(t.dataset.stepDrop)
+        let deeper = false
+        while (id != null) {
+          const r = byId.get(id)
+          if (!r) { id = null; break }
+          if ((r.parent_id ?? null) === parent) break
+          id = r.parent_id ?? null
+          deeper = true
+        }
+        if (id == null || id === m.id) break
         const r = t.getBoundingClientRect()
         const f = t.dataset.axis === "x" ? (ev.clientX - r.left) / r.width : (ev.clientY - r.top) / r.height
-        d = { targetId: id, mode: f < 0.28 ? "before" : f > 0.72 ? "after" : "inside" }
+        d = { targetId: id, mode: deeper || f >= 0.5 ? "after" : "before" }
         break
       }
       dropRef.current = d
       setDrop(d)
     }
     const up = () => {
-      el.removeEventListener("pointermove", move)
-      el.removeEventListener("pointerup", up)
-      el.removeEventListener("pointercancel", up)
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", up)
+      window.removeEventListener("pointercancel", up)
       document.body.style.userSelect = ""
       const d = dropRef.current
       dropRef.current = null
       setDrag(null); setDrop(null)
-      if (!started || !d) return
-      const plan = planMove(rows, m.id, d.targetId, d.mode)
-      if (!plan || plan.changes.length === 0) return
-      mutate(sortSteps(plan.rows), false)
-      run(() => saveMoves(plan.changes))
+      if (!started) return
+      // Que soltar no cuente como un clic (abriría la edición del paso).
+      const stop = (ce: Event) => { ce.stopPropagation(); ce.preventDefault() }
+      window.addEventListener("click", stop, { capture: true, once: true })
+      setTimeout(() => window.removeEventListener("click", stop, { capture: true }), 100)
+      if (d) applyMove(m.id, d.targetId, d.mode)
     }
-    el.addEventListener("pointermove", move)
-    el.addEventListener("pointerup", up)
-    el.addEventListener("pointercancel", up)
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", up)
+    window.addEventListener("pointercancel", up)
   }
 
   const dropOn = (id: number) => drop?.targetId === id ? drop.mode : null
 
   if (error) return <p className="text-xs text-zinc-500">No se pudieron cargar los pasos.</p>
 
-  const shared = { goalId, rows, editing, setEditing, adding, setAdding, add, rename, remove, toggle, startDrag, dropOn, dragId: drag?.id ?? null, treeReady }
+  const shared: Shared = {
+    goalId, rows, editing, setEditing, adding, setAdding, add, rename, confirmRemove, toggle, startDrag, dropOn,
+    dragId: drag?.id ?? null, canIndent, canOutdent, shift,
+    openMenu: (id, el) => { const r = el.getBoundingClientRect(); setMenu({ id, x: r.right, y: r.bottom }) },
+  }
+  const menuStep = menu ? rows.find(r => r.id === menu.id) : undefined
 
   return (
     <div className="space-y-2">
@@ -164,13 +239,11 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
 
       {/* Organigrama: solo en laptop */}
       {view === "org" && (
-        <div ref={orgRef} className="hidden md:block overflow-x-auto -mx-1 px-1 pb-3">
+        <div ref={orgRef} className="hidden md:block overflow-x-auto -mx-1 px-3 pt-3 pb-3">
           <div className="org-tree w-max min-w-full">
             <ul>
               <li>
-                <div data-step-drop="root" data-goal={goalId}
-                  className={`org-node mx-auto w-[220px] rounded-xl border-2 px-4 py-2.5 text-center text-sm font-semibold leading-snug
-                    ${drop && drop.targetId === null ? "border-amber-400 bg-amber-400/15" : "border-amber-400/60 bg-amber-400/10"} text-zinc-100`}>
+                <div className="org-node mx-auto w-[220px] rounded-xl border-2 border-amber-400/60 bg-amber-400/10 px-4 py-2.5 text-center text-sm font-semibold leading-snug text-zinc-100">
                   {goalTitle}
                 </div>
                 {(tree.length > 0 || adding?.parentId === null) && (
@@ -202,11 +275,89 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
           style={{ left: drag.x + 12, top: drag.y + 8 }}>
           {drag.title}
           <span className="block text-[10px] text-amber-400">
-            {!drop ? "Suéltalo sobre otro paso" : drop.targetId === null ? "Pasa a primer nivel" : drop.mode === "inside" ? "Pasa a ser subpaso" : drop.mode === "before" ? "Va antes" : "Va después"}
+            {!drop ? "Suéltalo entre pasos del mismo nivel" : drop.mode === "before" ? "Va antes" : "Va después"}
           </span>
         </div>
       )}
+
+      {/* Menú de un paso */}
+      {menu && menuStep && (
+        <>
+          <div className="fixed inset-0 z-[70]" onClick={() => setMenu(null)}/>
+          <div role="menu" aria-label={`Opciones de ${menuStep.title}`}
+            onKeyDown={e => { if (e.key === "Escape") setMenu(null) }}
+            className="fixed z-[71] w-52 rounded-xl border border-[var(--card-line)] bg-[var(--card)] shadow-xl py-1"
+            style={{ left: Math.max(8, Math.min(menu.x - 208, window.innerWidth - 216)), top: Math.min(menu.y + 4, window.innerHeight - 140) }}>
+            <MenuItem autoFocus onClick={() => { setMenu(null); setEditing(null); setAdding({ parentId: menuStep.id }) }}>
+              <Plus size={14}/> Agregar subpaso
+            </MenuItem>
+            <MenuItem onClick={() => { setMenu(null); setEditing(null); setMoving(menuStep.id) }}>
+              <CornerDownRight size={14}/> Mover debajo de…
+            </MenuItem>
+            <MenuItem danger onClick={() => { setMenu(null); confirmRemove(menuStep.id) }}>
+              <Trash2 size={14}/> Borrar
+            </MenuItem>
+          </div>
+        </>
+      )}
+
+      {moving != null && (
+        <MoveDialog rows={rows} tree={tree} id={moving} goalTitle={goalTitle}
+          onPick={target => { setMoving(null); applyMove(moving, target, "inside") }}
+          onClose={() => setMoving(null)}/>
+      )}
       <span className="sr-only">{done} de {rows.length} pasos hechos</span>
+    </div>
+  )
+}
+
+function MenuItem({ children, onClick, danger = false, autoFocus = false }: { children: React.ReactNode; onClick: () => void; danger?: boolean; autoFocus?: boolean }) {
+  return (
+    <button role="menuitem" autoFocus={autoFocus} onClick={onClick}
+      className={`w-full flex items-center gap-2 px-3 py-2 text-left text-[13px] outline-none
+        ${danger ? "text-red-400 hover:bg-red-500/10 focus:bg-red-500/10" : "text-zinc-200 hover:bg-amber-500/10 focus:bg-amber-500/10"}`}>
+      {children}
+    </button>
+  )
+}
+
+/** Lista de la meta y todos sus pasos para elegir dónde dejar el paso (como último hijo). */
+function MoveDialog({ rows, tree, id, goalTitle, onPick, onClose }: {
+  rows: Milestone[]; tree: StepNode[]; id: number; goalTitle: string
+  onPick: (target: number | null) => void; onClose: () => void
+}) {
+  const step = rows.find(r => r.id === id)
+  const forbidden = subtreeIds(rows, id)
+  const parent = step?.parent_id ?? null
+  const flat: { n: StepNode; depth: number }[] = []
+  const walk = (ns: StepNode[], depth: number) => ns.forEach(n => { flat.push({ n, depth }); walk(n.children, depth + 1) })
+  walk(tree, 0)
+  const opt = (key: string, label: string, depth: number, target: number | null, disabled: boolean, strong = false) => (
+    <button key={key} disabled={disabled} onClick={() => onPick(target)}
+      style={{ paddingLeft: 12 + depth * 18 }}
+      className={`w-full flex items-center gap-2 pr-3 py-2 rounded-lg text-left text-[13px] leading-snug
+        ${disabled ? "text-zinc-600 cursor-not-allowed" : "text-zinc-200 hover:bg-amber-500/10"} ${strong ? "font-semibold" : ""}`}>
+      <span className="min-w-0 flex-1 break-words">{label}</span>
+      {target === parent && !disabled && <span className="shrink-0 text-[11px] text-zinc-500">ahora está aquí</span>}
+    </button>
+  )
+  return (
+    <div className="fixed inset-0 z-[72] grid place-items-center bg-black/40 p-4" onClick={onClose}
+      onKeyDown={e => { if (e.key === "Escape") onClose() }}>
+      <div role="dialog" aria-modal="true" aria-labelledby={`move-${id}`} onClick={e => e.stopPropagation()}
+        className="w-full max-w-[420px] max-h-[75vh] flex flex-col rounded-2xl border border-[var(--card-line)] bg-[var(--card)] shadow-2xl">
+        <div className="flex items-start gap-2 px-4 pt-4 pb-2">
+          <div className="flex-1 min-w-0">
+            <h3 id={`move-${id}`} className="text-sm font-semibold text-zinc-100">Mover debajo de…</h3>
+            <p className="text-xs text-zinc-500 truncate">{step?.title}</p>
+          </div>
+          <button autoFocus onClick={onClose} aria-label="Cerrar" className="p-1 rounded-lg text-zinc-500 hover:text-zinc-300"><X size={16}/></button>
+        </div>
+        <div className="overflow-y-auto px-2 pb-3">
+          {opt("goal", goalTitle, 0, null, false, true)}
+          {flat.map(({ n, depth }) => opt(String(n.id), n.title, depth + 1, n.id, forbidden.has(n.id)))}
+        </div>
+      </div>
     </div>
   )
 }
@@ -222,12 +373,15 @@ interface Shared {
   setAdding: (a: AddAt) => void
   add: (parentId: number | null, title: string) => void
   rename: (id: number, title: string) => void
-  remove: (id: number) => void
+  confirmRemove: (id: number) => void
   toggle: (m: Milestone) => void
   startDrag: (e: React.PointerEvent, m: Milestone) => void
-  dropOn: (id: number) => DropMode | null
+  dropOn: (id: number) => "before" | "after" | null
   dragId: number | null
-  treeReady: boolean
+  canIndent: (id: number) => boolean
+  canOutdent: (id: number) => boolean
+  shift: (id: number, dir: 1 | -1, newTitle?: string) => void
+  openMenu: (id: number, el: HTMLElement) => void
 }
 
 function CheckBox({ done, onClick, label, small = false }: { done: boolean; onClick: () => void; label: string; small?: boolean }) {
@@ -243,7 +397,7 @@ function CheckBox({ done, onClick, label, small = false }: { done: boolean; onCl
 
 function Grip({ m, s, small = false }: { m: Milestone; s: Shared; small?: boolean }) {
   return (
-    <button onPointerDown={e => s.startDrag(e, m)} aria-label={`Arrastrar ${m.title}`} title="Arrastrar"
+    <button data-grip onPointerDown={e => { e.stopPropagation(); s.startDrag(e, m) }} aria-label={`Arrastrar ${m.title}`} title="Arrastrar para cambiar el orden"
       className={`shrink-0 ${small ? "mt-0.5 -ml-0.5" : "p-0.5 -ml-1"} text-zinc-500 hover:text-zinc-300 cursor-grab active:cursor-grabbing touch-none`}>
       <GripVertical size={small ? 13 : 14}/>
     </button>
@@ -253,7 +407,7 @@ function Grip({ m, s, small = false }: { m: Milestone; s: Shared; small?: boolea
 function Title({ m, s, className = "" }: { m: Milestone; s: Shared; className?: string }) {
   const done = !!m.done_at
   return (
-    <button onClick={() => { s.setEditing(m.id); s.setAdding(null) }} title="Editar o borrar"
+    <button data-step-title={`${s.goalId}-${m.id}`} onClick={() => { s.setEditing(m.id); s.setAdding(null) }} title="Editar"
       className={`text-left min-w-0 break-words text-[13px] leading-snug hover:text-amber-400 ${done ? "line-through text-zinc-500" : "text-zinc-100"} ${className}`}>
       {m.title}
     </button>
@@ -271,16 +425,43 @@ function AddSub({ m, s }: { m: Milestone; s: Shared }) {
 
 function DeleteBtn({ m, s }: { m: Milestone; s: Shared }) {
   return (
-    <button aria-label={`Borrar ${m.title}`} title="Borrar paso"
-      onClick={() => {
-        const n = subtreeIds(s.rows, m.id).size - 1
-        if (n > 0 && !window.confirm(`Este paso tiene ${n} ${n === 1 ? "subpaso" : "subpasos"}. ¿Borrar todo?`)) return
-        s.remove(m.id)
-      }}
+    <button aria-label={`Borrar ${m.title}`} title="Borrar paso" onClick={() => s.confirmRemove(m.id)}
       className="shrink-0 p-1 rounded-md text-zinc-500 hover:text-red-400 hover:bg-red-500/10">
       <Trash2 size={13}/>
     </button>
   )
+}
+
+function ShiftBtns({ m, s }: { m: Milestone; s: Shared }) {
+  const canIn = s.canIndent(m.id), canOut = s.canOutdent(m.id)
+  const cls = (ok: boolean) => `shrink-0 p-1 rounded-md ${ok ? "text-zinc-500 hover:text-amber-400 hover:bg-amber-500/10" : "text-zinc-500 opacity-30 cursor-not-allowed"}`
+  return <>
+    <button disabled={!canOut} onClick={() => s.shift(m.id, -1)} title="Subir un nivel" aria-label={`Subir un nivel ${m.title}`} className={cls(canOut)}>
+      <ArrowLeft size={13}/>
+    </button>
+    <button disabled={!canIn} onClick={() => s.shift(m.id, 1)} title="Hacer subpaso del paso de arriba" aria-label={`Hacer subpaso del paso de arriba: ${m.title}`} className={cls(canIn)}>
+      <ArrowRight size={13}/>
+    </button>
+  </>
+}
+
+function MenuBtn({ m, s }: { m: Milestone; s: Shared }) {
+  return (
+    <button onClick={e => s.openMenu(m.id, e.currentTarget)} title="Más opciones" aria-label={`Más opciones de ${m.title}`} aria-haspopup="menu"
+      className="shrink-0 p-1 rounded-md text-zinc-500 hover:text-amber-400 hover:bg-amber-500/10">
+      <MoreHorizontal size={13}/>
+    </button>
+  )
+}
+
+/** Tab = →, Shift+Tab = ← sobre un paso (también mientras se edita su texto). */
+function tabKey(e: React.KeyboardEvent, m: Milestone, s: Shared) {
+  if (e.key !== "Tab") return
+  const dir = e.shiftKey ? -1 : 1
+  if (dir === 1 ? !s.canIndent(m.id) : !s.canOutdent(m.id)) return
+  e.preventDefault()
+  const field = (e.target as HTMLElement).closest("form")?.querySelector("input, textarea") as HTMLInputElement | HTMLTextAreaElement | null
+  s.shift(m.id, dir, s.editing === m.id ? field?.value : undefined)
 }
 
 function AddInput({ onAdd, onCancel, className = "" }: { onAdd: (t: string) => void; onCancel: () => void; className?: string }) {
@@ -298,69 +479,59 @@ function AddInput({ onAdd, onCancel, className = "" }: { onAdd: (t: string) => v
 
 function EditBox({ node, s, stacked = false }: { node: StepNode; s: Shared; stacked?: boolean }) {
   const [t, setT] = useState(node.title)
-  const [confirm, setConfirm] = useState(false)
-  const subCount = subtreeIds(s.rows, node.id).size - 1
-  if (confirm) return (
-    <div className="flex-1 min-w-0 rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-2 space-y-1.5">
-      <p className="text-xs text-zinc-200">Este paso tiene {subCount} {subCount === 1 ? "subpaso" : "subpasos"}. ¿Borrar todo?</p>
-      <div className="flex gap-2">
-        <button onClick={() => s.remove(node.id)} className="px-2.5 py-1 rounded-md bg-red-500 text-white text-xs font-semibold">Borrar todo</button>
-        <button onClick={() => setConfirm(false)} className="px-2.5 py-1 rounded-md text-xs text-zinc-400 hover:text-zinc-200">Cancelar</button>
-      </div>
-    </div>
-  )
+  const keys = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") s.setEditing(null)
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); s.rename(node.id, t) }
+  }
   if (stacked) return (
     <form onSubmit={e => { e.preventDefault(); s.rename(node.id, t) }} className="w-full space-y-1.5">
-      <textarea aria-label="Texto del paso" autoFocus value={t} onChange={e => setT(e.target.value)} rows={4}
-        onKeyDown={e => {
-          if (e.key === "Escape") s.setEditing(null)
-          if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); s.rename(node.id, t) }
-        }}
+      <textarea aria-label="Texto del paso" autoFocus value={t} onChange={e => setT(e.target.value)} rows={4} onKeyDown={keys}
         className="w-full resize-none bg-zinc-800 border border-amber-400/60 rounded-lg px-2 py-1.5 text-sm leading-5 text-zinc-100 outline-none"/>
-      <div className="flex items-center gap-1">
-        <button type="submit" aria-label="Guardar" className="p-1.5 rounded-lg bg-amber-400 text-[#633806]"><Check size={13} strokeWidth={3}/></button>
-        <button type="button" aria-label="Agregar subpaso" title="Agregar subpaso" onClick={() => { s.setEditing(null); s.setAdding({ parentId: node.id }) }}
-          className="p-1.5 rounded-lg text-zinc-500 hover:text-amber-400 hover:bg-amber-500/10"><Plus size={13}/></button>
-        <button type="button" aria-label="Borrar paso" onClick={() => subCount > 0 ? setConfirm(true) : s.remove(node.id)}
-          className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10"><Trash2 size={13}/></button>
+      <div className="flex items-center gap-0.5">
+        <button type="submit" aria-label="Guardar" className="p-1.5 mr-0.5 rounded-lg bg-amber-400 text-[#633806]"><Check size={13} strokeWidth={3}/></button>
+        <ShiftBtns m={node} s={s}/><MenuBtn m={node} s={s}/>
         <button type="button" aria-label="Cancelar" onClick={() => s.setEditing(null)} className="ml-auto p-1.5 rounded-lg text-zinc-500 hover:text-zinc-300"><X size={13}/></button>
       </div>
     </form>
   )
   return (
-    <form onSubmit={e => { e.preventDefault(); s.rename(node.id, t) }} className="flex-1 min-w-0 flex items-center gap-1.5">
-      <input aria-label="Texto del paso" autoFocus value={t} onChange={e => setT(e.target.value)}
-        onKeyDown={e => { if (e.key === "Escape") s.setEditing(null) }}
-        className="flex-1 min-w-0 bg-zinc-800 border border-amber-400/60 rounded-lg px-2.5 py-1 text-[13px] text-zinc-100 outline-none"/>
-      <button type="submit" aria-label="Guardar" className="p-1.5 rounded-lg bg-amber-400 text-[#633806]"><Check size={13} strokeWidth={3}/></button>
-      <button type="button" aria-label="Borrar paso" onClick={() => subCount > 0 ? setConfirm(true) : s.remove(node.id)}
-        className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10"><Trash2 size={13}/></button>
-      <button type="button" aria-label="Cancelar" onClick={() => s.setEditing(null)} className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-300"><X size={13}/></button>
+    <form onSubmit={e => { e.preventDefault(); s.rename(node.id, t) }} className="flex-1 min-w-0 space-y-1">
+      <div className="flex items-center gap-1.5">
+        <input aria-label="Texto del paso" autoFocus value={t} onChange={e => setT(e.target.value)} onKeyDown={keys}
+          className="flex-1 min-w-0 bg-zinc-800 border border-amber-400/60 rounded-lg px-2.5 py-1 text-[13px] text-zinc-100 outline-none"/>
+        <button type="submit" aria-label="Guardar" className="p-1.5 rounded-lg bg-amber-400 text-[#633806]"><Check size={13} strokeWidth={3}/></button>
+        <button type="button" aria-label="Cancelar" onClick={() => s.setEditing(null)} className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-300"><X size={13}/></button>
+      </div>
+      <div className="flex items-center gap-0.5">
+        <ShiftBtns m={node} s={s}/><AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/><MenuBtn m={node} s={s}/>
+      </div>
     </form>
   )
 }
 
-const dropStyle = (mode: DropMode | null, axis: "x" | "y") =>
-  mode === "inside" ? "ring-2 ring-amber-400 bg-amber-400/10"
-  : mode === "before" ? (axis === "y" ? "shadow-[inset_0_2px_0_0_#ef9f27]" : "shadow-[inset_3px_0_0_0_#ef9f27]")
-  : mode === "after" ? (axis === "y" ? "shadow-[inset_0_-2px_0_0_#ef9f27]" : "shadow-[inset_-3px_0_0_0_#ef9f27]")
-  : ""
+function DropLine({ mode, axis, indent = 0 }: { mode: "before" | "after" | null; axis: "x" | "y"; indent?: number }) {
+  if (!mode) return null
+  return axis === "y"
+    ? <span aria-hidden style={{ left: indent }} className={`pointer-events-none absolute right-0 z-10 h-[2px] rounded-full bg-[#ef9f27] ${mode === "before" ? "-top-px" : "-bottom-px"}`}/>
+    : <span aria-hidden className={`pointer-events-none absolute top-0 bottom-0 z-10 w-[2px] rounded-full bg-[#ef9f27] ${mode === "before" ? "-left-[6px]" : "-right-[6px]"}`}/>
+}
 
 // ── Vista lista (sangría) ─────────────────────────────────────────────────────
 
 function ListNode({ node, depth, ...s }: { node: StepNode; depth: number } & Shared) {
   const editing = s.editing === node.id
   return (
-    <li>
-      <div data-step-drop={node.id} data-goal={s.goalId} data-axis="y"
+    <li className="relative">
+      <DropLine mode={s.dropOn(node.id)} axis="y" indent={depth * 22}/>
+      <div data-step-drop={node.id} data-goal={s.goalId} data-axis="y" onKeyDown={e => tabKey(e, node, s)}
         style={{ paddingLeft: depth * 22 }}
-        className={`group flex items-center gap-2 rounded-lg pr-1 py-1 transition-colors ${dropStyle(s.dropOn(node.id), "y")} ${s.dragId === node.id ? "opacity-40" : ""}`}>
+        className={`group flex items-center gap-2 rounded-lg pr-1 py-1 transition-colors ${s.dragId === node.id ? "opacity-40" : ""}`}>
         <Grip m={node} s={s}/>
         <CheckBox done={!!node.done_at} onClick={() => s.toggle(node)} label={node.done_at ? `Desmarcar ${node.title}` : `Marcar ${node.title} como hecho`}/>
         {editing ? <EditBox node={node} s={s}/> : <>
           <Title m={node} s={s} className="flex-1"/>
-          <span className="flex items-center md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-            <AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/>
+          <span className="hidden md:flex items-center opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+            <ShiftBtns m={node} s={s}/><AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/><MenuBtn m={node} s={s}/>
           </span>
         </>}
       </div>
@@ -386,18 +557,20 @@ function OrgNode({ node, ...s }: { node: StepNode } & Shared) {
   return (
     <li>
       <div data-step-drop={node.id} data-goal={s.goalId} data-axis="x"
+        onPointerDown={e => s.startDrag(e, node)} onKeyDown={e => tabKey(e, node, s)}
         className={`org-step group relative w-[180px] min-h-[64px] rounded-xl px-2.5 py-2.5 flex items-start gap-1.5 transition-colors
-          ${dropStyle(s.dropOn(node.id), "x")} ${s.dragId === node.id ? "opacity-40" : ""}`}>
+          ${editing ? "" : "cursor-grab active:cursor-grabbing"} ${s.dragId === node.id ? "opacity-40" : ""}`}>
+        <DropLine mode={s.dropOn(node.id)} axis="x"/>
         {editing ? <EditBox node={node} s={s} stacked/> : <>
           <span className="w-3.5 -ml-1 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"><Grip m={node} s={s} small/></span>
           <CheckBox done={done} onClick={() => s.toggle(node)} small label={done ? `Desmarcar ${node.title}` : `Marcar ${node.title} como hecho`}/>
-          <button onClick={() => { s.setEditing(node.id); s.setAdding(null) }} title={node.title}
-            className={`flex-1 min-w-0 text-left text-sm leading-5 line-clamp-2 break-words hover:text-amber-500
+          <button data-step-title={`${s.goalId}-${node.id}`} onClick={() => { s.setEditing(node.id); s.setAdding(null) }} title={node.title}
+            className={`flex-1 min-w-0 text-left text-sm leading-5 line-clamp-2 break-words hover:text-amber-500 cursor-pointer
               ${done ? "line-through text-zinc-500" : "text-zinc-100"}`}>
             {node.title}
           </button>
-          <span className="absolute -top-2.5 -right-2.5 flex items-center rounded-lg border border-[var(--card-line)] bg-[var(--card)] shadow-sm opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-            <AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/>
+          <span className="absolute -top-3 -right-3 z-20 flex items-center rounded-lg border border-[var(--card-line)] bg-[var(--card)] shadow-sm opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+            <ShiftBtns m={node} s={s}/><AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/><MenuBtn m={node} s={s}/>
           </span>
         </>}
       </div>
