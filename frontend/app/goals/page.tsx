@@ -9,7 +9,7 @@ import {
   Target, Trophy, ImageIcon, Star, Compass,
 } from "lucide-react"
 import { createGoal, updateGoal, deleteGoal, setFocusGoal, completeGoal, getCompletedGoals } from "@/lib/api"
-import { getPillars } from "@/lib/prefs"
+import { getPillars, savePillars } from "@/lib/prefs"
 import { Goal } from "@/lib/types"
 import { supabase } from "@/lib/supabase"
 import { DateInput } from "@/components/date-input"
@@ -54,23 +54,78 @@ function FrameImage({ src }: { src: string }) {
 
 // ── PurposeStrip ──────────────────────────────────────────────────────────────
 
-/** "Mi propósito": los 5 pilares, solo como recordatorio (se editan en Ajustes). */
+/** "Mi propósito": los pilares, solo como recordatorio. Se crean, editan y borran acá mismo. */
 function PurposeStrip() {
-  const { data: pillars = [] } = useSWR("pillars", getPillars, { revalidateOnFocus: false })
-  if (pillars.length === 0) return null
-  return (
-    <div className="rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] px-4 py-3">
+  const { data: pillars, mutate } = useSWR("pillars", getPillars, { revalidateOnFocus: false })
+  const [draft, setDraft] = useState<string[] | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState("")
+  if (!pillars) return null
+
+  async function save() {
+    if (!draft) return
+    setSaving(true); setErr("")
+    try { await savePillars(draft); await mutate(); setDraft(null) }
+    catch { setErr("No se pudo guardar. Probá de nuevo.") }
+    finally { setSaving(false) }
+  }
+
+  const head = (
+    <div className="flex items-center justify-between gap-2">
       <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
         <Compass size={11}/> Mi propósito
       </p>
-      <ol className="mt-2 space-y-1.5">
-        {pillars.map((p, i) => (
-          <li key={i} className="flex gap-2 text-sm leading-6 text-zinc-300">
-            <span className="w-4 shrink-0 text-right text-amber-400/80 font-semibold tabular-nums">{i + 1}.</span>
-            <span className="min-w-0">{p}</span>
-          </li>
-        ))}
-      </ol>
+      {!draft && (
+        <button onClick={() => setDraft(pillars.length ? [...pillars] : [""])} aria-label="Editar mi propósito" title="Editar"
+          className="p-1 -m-1 rounded-md text-amber-500/70 hover:text-amber-400 hover:bg-amber-400/10">
+          <Pencil size={13}/>
+        </button>
+      )}
+    </div>
+  )
+
+  return (
+    <div className="rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] px-4 py-3">
+      {head}
+      {draft ? (
+        <form onSubmit={e => { e.preventDefault(); save() }} className="mt-2 space-y-1.5">
+          {draft.map((p, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <span className="w-4 shrink-0 text-right text-sm text-amber-400/80 font-semibold tabular-nums">{i + 1}.</span>
+              <input value={p} autoFocus={i === draft.length - 1 && p === ""} aria-label={`Pilar ${i + 1}`}
+                onChange={e => setDraft(d => d!.map((x, j) => j === i ? e.target.value : x))}
+                className="flex-1 min-w-0 bg-[var(--card)] border border-amber-400/30 rounded-lg px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-amber-400"/>
+              <button type="button" onClick={() => setDraft(d => d!.filter((_, j) => j !== i))} aria-label={`Borrar pilar ${i + 1}`} title="Borrar"
+                className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10"><Trash2 size={13}/></button>
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onClick={() => setDraft(d => [...d!, ""])}
+              className="flex items-center gap-1 text-xs font-medium text-amber-500 hover:text-amber-400 px-1 py-1">
+              <Plus size={13}/> Pilar
+            </button>
+            <span className="flex-1"/>
+            <button type="button" onClick={() => { setDraft(null); setErr("") }} className="px-3 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-zinc-200">Cancelar</button>
+            <button type="submit" disabled={saving} className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#633806] text-xs font-semibold disabled:opacity-50">
+              {saving ? "Guardando…" : "Guardar"}
+            </button>
+          </div>
+          {err && <p className="text-xs text-red-400">{err}</p>}
+        </form>
+      ) : pillars.length === 0 ? (
+        <button onClick={() => setDraft([""])} className="mt-2 text-sm text-zinc-400 hover:text-amber-400">
+          Escribí los pilares de tu vida para tenerlos presentes.
+        </button>
+      ) : (
+        <ol className="mt-2 space-y-1.5">
+          {pillars.map((p, i) => (
+            <li key={i} className="flex gap-2 text-sm leading-6 text-zinc-300">
+              <span className="w-4 shrink-0 text-right text-amber-400/80 font-semibold tabular-nums">{i + 1}.</span>
+              <span className="min-w-0">{p}</span>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   )
 }

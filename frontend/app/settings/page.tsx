@@ -5,7 +5,6 @@ import { Bell, MessageSquareQuote, Clock, LogOut } from "lucide-react"
 import { resetMonth, resetAll } from "@/lib/api"
 import { getSettings, saveSettings, QuoteSettings } from "@/lib/quote-utils"
 import { supabase } from "@/lib/supabase"
-import PurposeSettings from "@/components/purpose-settings"
 
 export default function SettingsPage() {
   const [confirm, setConfirm]   = useState<null | "month" | "all">(null)
@@ -45,8 +44,6 @@ export default function SettingsPage() {
       </div>
 
       <div className="p-4 md:px-8 md:py-6 space-y-4 max-w-3xl">
-
-        <PurposeSettings/>
 
         {/* ── Recordatorios y Frases ── */}
         <div className="gc overflow-hidden">
