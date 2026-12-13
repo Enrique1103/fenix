@@ -70,7 +70,9 @@ export async function setMilestoneDone(id: number, done: boolean): Promise<void>
 
 /** Borra el paso; sus subpasos se borran solos (on delete cascade). */
 export async function deleteMilestone(id: number): Promise<void> {
-  check(await supabase.from("milestones").delete().eq("id", id))
+  const rows = check(await supabase.from("milestones").delete().eq("id", id).select("id")) as { id: number }[]
+  // Si la base no borró nada (permisos), avisar en vez de que el paso "vuelva" sin explicación.
+  if (rows.length === 0) throw new Error("No se borró el paso")
 }
 
 export type DropMode = "before" | "after" | "inside"
