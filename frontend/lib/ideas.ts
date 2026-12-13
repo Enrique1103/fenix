@@ -40,7 +40,7 @@ export async function deleteNode(id: number): Promise<void> {
 /** Pasa la idea a meta: crea la meta con las ramas principales como descripción. */
 export async function ideaToGoal(idea: Idea, nodes: IdeaNode[]): Promise<number> {
   const top = nodes.filter(n => n.parent_id === null).map(n => `• ${n.text}`).join("\n")
-  const goal = await createGoal({ title: idea.title, description: top || null, goal_type: "action", horizon: "long" })
+  const goal = await createGoal({ title: idea.title, description: top || null })
   await updateIdea(idea.id, { status: "meta", goal_id: goal.id })
   return goal.id
 }

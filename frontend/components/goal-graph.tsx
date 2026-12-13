@@ -390,7 +390,7 @@ export function GoalGraph({ goals, onEdit, onComplete, onDelete }: {
         {goals.map(goal => {
           const pos = positions[goal.id]
           if (!pos) return null
-          const { card, cardBorder, subtitleColor, accent, title } = nodeTheme(goal.goal_type, isDark)
+          const { card, cardBorder, accent, title } = nodeTheme("action", isDark)
           const isSel      = selected === goal.id
           const isDragging = draggingId === goal.id
           const isSource   = connectFrom === goal.id
@@ -427,9 +427,6 @@ export function GoalGraph({ goals, onEdit, onComplete, onDelete }: {
               <div className="px-3 py-2 pr-14 h-full flex flex-col justify-center">
                 <p className="text-xs font-semibold leading-tight line-clamp-2" style={{ color: title }}>
                   {goal.title}
-                </p>
-                <p className="text-[9px] mt-0.5" style={{ color: subtitleColor }}>
-                  {goal.goal_type === "action" ? "Acción" : "Mentalización"} · {goal.horizon === "short" ? "Corto" : "Largo"}
                 </p>
               </div>
 
