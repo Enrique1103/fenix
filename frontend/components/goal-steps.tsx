@@ -145,39 +145,42 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold text-zinc-100">Pasos</span>
         <button onClick={() => setView(v => v === "list" ? "org" : "list")}
-          className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-amber-400 px-2 py-1 rounded-lg hover:bg-amber-500/10 transition-colors">
+          className="hidden md:flex items-center gap-1.5 text-xs text-zinc-400 hover:text-amber-400 px-2 py-1 rounded-lg hover:bg-amber-500/10 transition-colors">
           {view === "list" ? <><Network size={13}/> Ver como organigrama</> : <><ListIcon size={13}/> Ver como lista</>}
         </button>
       </div>
 
-      {view === "list" ? (
+      {/* Lista con sangría: siempre en el celular; en laptop cuando se eligió "lista" */}
+      <div className={view === "org" ? "md:hidden" : ""}>
         <ul className="space-y-0.5">
           {tree.map(n => <ListNode key={n.id} node={n} depth={0} {...shared}/>)}
         </ul>
-      ) : (
-        <div ref={orgRef} className="overflow-x-auto -mx-1 px-1 pb-2">
+        {adding?.parentId === null && (
+          <AddInput onAdd={t => add(null, t)} onCancel={() => setAdding(null)}/>
+        )}
+      </div>
+
+      {/* Organigrama: solo en laptop */}
+      {view === "org" && (
+        <div ref={orgRef} className="hidden md:block overflow-x-auto -mx-1 px-1 pb-3">
           <div className="org-tree w-max min-w-full">
             <ul>
               <li>
                 <div data-step-drop="root" data-goal={goalId}
-                  className={`org-node mx-auto w-44 md:w-64 rounded-xl border-2 px-4 py-2.5 text-center text-[13px] font-semibold
+                  className={`org-node mx-auto w-[220px] rounded-xl border-2 px-4 py-2.5 text-center text-sm font-semibold leading-snug
                     ${drop && drop.targetId === null ? "border-amber-400 bg-amber-400/15" : "border-amber-400/60 bg-amber-400/10"} text-zinc-100`}>
                   {goalTitle}
                 </div>
                 {(tree.length > 0 || adding?.parentId === null) && (
                   <ul>
                     {tree.map(n => <OrgNode key={n.id} node={n} {...shared}/>)}
-                    {adding?.parentId === null && <li><AddInput className="w-44" onAdd={t => add(null, t)} onCancel={() => setAdding(null)}/></li>}
+                    {adding?.parentId === null && <li><AddInput className="w-[180px]" onAdd={t => add(null, t)} onCancel={() => setAdding(null)}/></li>}
                   </ul>
                 )}
               </li>
             </ul>
           </div>
         </div>
-      )}
-
-      {view === "list" && adding?.parentId === null && (
-        <AddInput onAdd={t => add(null, t)} onCancel={() => setAdding(null)}/>
       )}
 
       {rows.length === 0 && !adding && (
@@ -225,22 +228,22 @@ interface Shared {
   treeReady: boolean
 }
 
-function CheckBox({ done, onClick, label }: { done: boolean; onClick: () => void; label: string }) {
+function CheckBox({ done, onClick, label, small = false }: { done: boolean; onClick: () => void; label: string; small?: boolean }) {
   return (
     <button onClick={onClick} aria-label={label} aria-pressed={done}
-      className={`w-5 h-5 shrink-0 rounded-md border-2 grid place-items-center transition-colors
+      className={`${small ? "w-4 h-4 mt-0.5 rounded-[4px] border-[1.5px]" : "w-5 h-5 rounded-md border-2"} shrink-0 grid place-items-center transition-colors
         ${done ? "border-transparent" : "border-zinc-500 hover:border-amber-400"}`}
       style={done ? { background: GREEN } : undefined}>
-      {done && <Check size={12} strokeWidth={3} className="text-white"/>}
+      {done && <Check size={small ? 10 : 12} strokeWidth={3} className="text-white"/>}
     </button>
   )
 }
 
-function Grip({ m, s }: { m: Milestone; s: Shared }) {
+function Grip({ m, s, small = false }: { m: Milestone; s: Shared; small?: boolean }) {
   return (
     <button onPointerDown={e => s.startDrag(e, m)} aria-label={`Arrastrar ${m.title}`} title="Arrastrar"
-      className="shrink-0 p-0.5 -ml-1 text-zinc-600 hover:text-zinc-300 cursor-grab active:cursor-grabbing touch-none">
-      <GripVertical size={14}/>
+      className={`shrink-0 ${small ? "mt-0.5 -ml-0.5" : "p-0.5 -ml-1"} text-zinc-500 hover:text-zinc-300 cursor-grab active:cursor-grabbing touch-none`}>
+      <GripVertical size={small ? 13 : 14}/>
     </button>
   )
 }
@@ -277,7 +280,7 @@ function AddInput({ onAdd, onCancel, className = "" }: { onAdd: (t: string) => v
   )
 }
 
-function EditBox({ node, s }: { node: StepNode; s: Shared }) {
+function EditBox({ node, s, stacked = false }: { node: StepNode; s: Shared; stacked?: boolean }) {
   const [t, setT] = useState(node.title)
   const [confirm, setConfirm] = useState(false)
   const subCount = subtreeIds(s.rows, node.id).size - 1
@@ -289,6 +292,24 @@ function EditBox({ node, s }: { node: StepNode; s: Shared }) {
         <button onClick={() => setConfirm(false)} className="px-2.5 py-1 rounded-md text-xs text-zinc-400 hover:text-zinc-200">Cancelar</button>
       </div>
     </div>
+  )
+  if (stacked) return (
+    <form onSubmit={e => { e.preventDefault(); s.rename(node.id, t) }} className="w-full space-y-1.5">
+      <textarea aria-label="Texto del paso" autoFocus value={t} onChange={e => setT(e.target.value)} rows={4}
+        onKeyDown={e => {
+          if (e.key === "Escape") s.setEditing(null)
+          if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); s.rename(node.id, t) }
+        }}
+        className="w-full resize-none bg-zinc-800 border border-amber-400/60 rounded-lg px-2 py-1.5 text-sm leading-5 text-zinc-100 outline-none"/>
+      <div className="flex items-center gap-1">
+        <button type="submit" aria-label="Guardar" className="p-1.5 rounded-lg bg-amber-400 text-[#633806]"><Check size={13} strokeWidth={3}/></button>
+        <button type="button" aria-label="Agregar subpaso" title="Agregar subpaso" onClick={() => { s.setEditing(null); s.setAdding({ parentId: node.id }) }}
+          className="p-1.5 rounded-lg text-zinc-500 hover:text-amber-400 hover:bg-amber-500/10"><Plus size={13}/></button>
+        <button type="button" aria-label="Borrar paso" onClick={() => subCount > 0 ? setConfirm(true) : s.remove(node.id)}
+          className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10"><Trash2 size={13}/></button>
+        <button type="button" aria-label="Cancelar" onClick={() => s.setEditing(null)} className="ml-auto p-1.5 rounded-lg text-zinc-500 hover:text-zinc-300"><X size={13}/></button>
+      </div>
+    </form>
   )
   return (
     <form onSubmit={e => { e.preventDefault(); s.rename(node.id, t) }} className="flex-1 min-w-0 flex items-center gap-1.5">
@@ -347,19 +368,22 @@ function OrgNode({ node, ...s }: { node: StepNode } & Shared) {
   return (
     <li>
       <div data-step-drop={node.id} data-goal={s.goalId} data-axis="x"
-        className={`org-node mx-auto ${editing ? "w-64 md:w-72" : "w-40 md:w-56"} rounded-xl border px-2.5 py-2.5 flex items-start gap-2 group transition-colors
-          ${done ? "border-[#1f7f6d]/50 bg-[#1f7f6d]/10" : "border-zinc-700 bg-zinc-900"} ${dropStyle(s.dropOn(node.id), "x")} ${s.dragId === node.id ? "opacity-40" : ""}`}>
-        <Grip m={node} s={s}/>
-        <CheckBox done={done} onClick={() => s.toggle(node)} label={done ? `Desmarcar ${node.title}` : `Marcar ${node.title} como hecho`}/>
-        {editing ? <EditBox node={node} s={s}/> : <>
-          <Title m={node} s={s} className="flex-1 pt-px"/>
-          <span className="md:opacity-0 md:group-hover:opacity-100 transition-opacity"><AddSub m={node} s={s}/></span>
+        className={`org-step group relative w-[180px] min-h-[64px] rounded-xl px-2.5 py-2.5 flex items-start gap-1.5 transition-colors
+          ${dropStyle(s.dropOn(node.id), "x")} ${s.dragId === node.id ? "opacity-40" : ""}`}>
+        {editing ? <EditBox node={node} s={s} stacked/> : <>
+          <span className="w-3.5 -ml-1 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"><Grip m={node} s={s} small/></span>
+          <CheckBox done={done} onClick={() => s.toggle(node)} small label={done ? `Desmarcar ${node.title}` : `Marcar ${node.title} como hecho`}/>
+          <button onClick={() => { s.setEditing(node.id); s.setAdding(null) }} title={node.title}
+            className={`flex-1 min-w-0 text-left text-sm leading-5 line-clamp-2 break-words hover:text-amber-500
+              ${done ? "line-through text-zinc-500" : "text-zinc-100"}`}>
+            {node.title}
+          </button>
         </>}
       </div>
       {(node.children.length > 0 || s.adding?.parentId === node.id) && (
         <ul>
           {node.children.map(c => <OrgNode key={c.id} node={c} {...s}/>)}
-          {s.adding?.parentId === node.id && <li><AddInput className="w-44" onAdd={t => s.add(node.id, t)} onCancel={() => s.setAdding(null)}/></li>}
+          {s.adding?.parentId === node.id && <li><AddInput className="w-[180px]" onAdd={t => s.add(node.id, t)} onCancel={() => s.setAdding(null)}/></li>}
         </ul>
       )}
     </li>
