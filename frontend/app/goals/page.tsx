@@ -38,6 +38,20 @@ async function uploadGoalImage(file: File): Promise<string> {
   return supabase.storage.from("goal-images").getPublicUrl(path).data.publicUrl
 }
 
+// ── GoalImage ─────────────────────────────────────────────────────────────────
+
+/** Imagen completa (sin recortar), con un fondo difuminado de la misma foto a los costados. */
+function GoalImage({ src, maxH }: { src: string; maxH: string }) {
+  return (
+    <div className="relative overflow-hidden bg-zinc-900">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-50"/>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" className={`relative block mx-auto w-auto max-w-full object-contain ${maxH}`}/>
+    </div>
+  )
+}
+
 // ── PurposeStrip ──────────────────────────────────────────────────────────────
 
 /** "Mi propósito": los 5 pilares, solo como recordatorio (se editan en Ajustes). */
@@ -95,8 +109,7 @@ function GoalCard({ goal, onEdit, onDelete, onAskComplete, onFocus, onImage }: {
     <article className={`gc goal-card overflow-hidden transition-all ${focus ? "!border-amber-400/70 ring-1 ring-amber-400/25" : ""}`}>
       {goal.image_url && (
         <div className="relative group">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={goal.image_url} alt="" className="w-full h-36 md:h-44 object-cover"/>
+          <GoalImage src={goal.image_url} maxH="max-h-[340px] md:max-h-[460px]"/>
           <button onClick={() => onImage(null)} aria-label="Quitar imagen" title="Quitar imagen"
             className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/50 text-white/90 hover:bg-black/70 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
             <X size={13}/>
@@ -199,8 +212,7 @@ function AchievementsTab({ onReopened }: { onReopened: () => void }) {
       {goals.map(g => (
         <div key={g.id} className="gc goal-card overflow-hidden">
           {g.image_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={g.image_url} alt="" className="w-full h-32 object-cover"/>
+            <GoalImage src={g.image_url} maxH="max-h-[260px]"/>
           )}
           <div className="p-4 flex items-start gap-3">
             {!g.image_url && (
