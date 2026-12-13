@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import useSWR from "swr"
 import { Check, GripVertical, Plus, Trash2, X, Network, List as ListIcon } from "lucide-react"
+import TracyTip from "@/components/tracy-tip"
 import {
   getMilestones, createMilestone, renameMilestone, setMilestoneDone, deleteMilestone,
   buildTree, subtreeIds, planMove, saveMoves, sortSteps,
@@ -49,7 +50,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
 
   async function run(fn: () => Promise<unknown>) {
     try { await fn(); setMsg("") }
-    catch (e) { setMsg(e instanceof Error && e.message === "No se borró el paso" ? "No se pudo borrar el paso. Avisame y lo reviso." : treeReady ? "No se pudo guardar. Probá de nuevo." : "Para usar subpasos y arrastrar, corré la migración de pasos en Supabase.") }
+    catch (e) { setMsg(e instanceof Error && e.message === "No se borró el paso" ? "No se pudo borrar el paso. Avísame y lo reviso." : treeReady ? "No se pudo guardar. Prueba de nuevo." : "Para usar subpasos y arrastrar, ejecuta la migración de pasos en Supabase.") }
     await mutate()
   }
 
@@ -86,7 +87,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
 
   // ── Arrastre ────────────────────────────────────────────────────────────────
   function startDrag(e: React.PointerEvent, m: Milestone) {
-    if (!treeReady) { setMsg("Para arrastrar pasos, corré la migración de pasos en Supabase."); return }
+    if (!treeReady) { setMsg("Para arrastrar pasos, ejecuta la migración de pasos en Supabase."); return }
     e.preventDefault()
     const el = e.currentTarget as HTMLElement
     el.setPointerCapture(e.pointerId)
@@ -149,6 +150,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
           {view === "list" ? <><Network size={13}/> Ver como organigrama</> : <><ListIcon size={13}/> Ver como lista</>}
         </button>
       </div>
+      <TracyTip text="Anota todo lo que necesitas hacer, sin orden. Después ordénalo: arrastra cada paso debajo del paso del que depende. Haz algo hoy, aunque sea pequeño, y algo cada día."/>
 
       {/* Lista con sangría: siempre en el celular; en laptop cuando se eligió "lista" */}
       <div className={view === "org" ? "md:hidden" : ""}>
@@ -184,7 +186,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
       )}
 
       {rows.length === 0 && !adding && (
-        <p className="text-xs text-zinc-500">Partí tu meta en pasos. Cada paso puede tener subpasos.</p>
+        <p className="text-xs text-zinc-500">Divide tu meta en pasos. Cada paso puede tener subpasos.</p>
       )}
 
       <button onClick={() => { setAdding({ parentId: null }); setEditing(null) }}
@@ -200,7 +202,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
           style={{ left: drag.x + 12, top: drag.y + 8 }}>
           {drag.title}
           <span className="block text-[10px] text-amber-400">
-            {!drop ? "Soltalo sobre otro paso" : drop.targetId === null ? "Pasa a primer nivel" : drop.mode === "inside" ? "Pasa a ser subpaso" : drop.mode === "before" ? "Va antes" : "Va después"}
+            {!drop ? "Suéltalo sobre otro paso" : drop.targetId === null ? "Pasa a primer nivel" : drop.mode === "inside" ? "Pasa a ser subpaso" : drop.mode === "before" ? "Va antes" : "Va después"}
           </span>
         </div>
       )}

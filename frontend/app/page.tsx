@@ -677,7 +677,7 @@ export default function HabitTrackerPage() {
             <Image src="/fenix-icon-transparent.png" alt="" width={168} height={168} unoptimized
               className="w-36 h-36 md:w-44 md:h-44 object-contain drop-shadow-[0_0_28px_rgba(239,159,39,0.35)]" />
             <h2 className="mt-4 text-xl md:text-2xl font-bold tracking-tight text-zinc-100">Sin hábitos configurados</h2>
-            <p className="mt-1.5 text-[15px] text-zinc-400 max-w-md">Empezá a construir tu rutina diaria y seguí tu avance día a día.</p>
+            <p className="mt-1.5 text-[15px] text-zinc-400 max-w-md">Empieza a construir tu rutina diaria y sigue tu avance día a día.</p>
             <button
               onClick={() => setHabitModal(true)}
               className="mt-6 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#241C15] text-sm font-semibold shadow-[0_6px_20px_rgba(239,159,39,0.3)] transition-colors"

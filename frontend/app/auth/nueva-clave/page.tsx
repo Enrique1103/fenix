@@ -13,12 +13,12 @@ export default function NuevaClavePage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (pass.length < 6) return setMsg("Usá al menos 6 caracteres.")
+    if (pass.length < 6) return setMsg("Usa al menos 6 caracteres.")
     if (pass !== pass2) return setMsg("Las dos contraseñas no coinciden.")
     setLoading(true)
     const { error } = await supabase.auth.updateUser({ password: pass })
     setLoading(false)
-    if (error) setMsg(error.message.includes("session") ? "El enlace venció. Pedí uno nuevo desde el login." : error.message)
+    if (error) setMsg(error.message.includes("session") ? "El enlace venció. Pide uno nuevo desde el inicio de sesión." : error.message)
     else { setOk(true); setMsg(""); setTimeout(() => { window.location.href = "/" }, 1500) }
   }
 

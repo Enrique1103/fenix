@@ -91,7 +91,7 @@ export default function RevisionPage() {
                 <td className="py-2 text-center text-zinc-300 tabular-nums">{h.done}/{h.due}{h.min > 0 && <div className="text-[10px] text-amber-400">{h.min}× 2 min</div>}</td>
               </tr>
             ))}
-            {w && !w.habits.length && <tr><td className="py-6 text-zinc-500" colSpan={9}>Todavía no tenés hábitos.</td></tr>}
+            {w && !w.habits.length && <tr><td className="py-6 text-zinc-500" colSpan={9}>Todavía no tienes hábitos.</td></tr>}
           </tbody>
         </table>
       </section>
@@ -104,7 +104,7 @@ export default function RevisionPage() {
       {/* Reflexión */}
       <section className="gc rounded-2xl p-4 space-y-3">
         <h2 className="text-sm font-semibold text-zinc-200">Reflexión</h2>
-        {refl && !refl.ready && <p className="text-xs text-zinc-500">Para guardar la reflexión falta correr la migración weekly_reviews en Supabase. Igual podés escribirla y exportarla.</p>}
+        {refl && !refl.ready && <p className="text-xs text-zinc-500">Para guardar la reflexión falta correr la migración weekly_reviews en Supabase. Igual puedes escribirla y exportarla.</p>}
         <Field label="¿Qué logré esta semana?" value={draft.wins} onChange={v => { setDraft({ ...draft, wins: v }); setSaved("") }} />
         <Field label="¿Qué aprendí o qué me costó?" value={draft.lessons} onChange={v => { setDraft({ ...draft, lessons: v }); setSaved("") }} />
         <Field label="Foco de la próxima semana" value={draft.next_focus} onChange={v => { setDraft({ ...draft, next_focus: v }); setSaved("") }} />

@@ -24,7 +24,7 @@ export default function TareasPage() {
   const done = tasks.filter(t => t.done_at)
 
   async function run(fn: () => Promise<unknown>) {
-    try { await fn(); setMsg("") } catch { setMsg("No se pudo guardar. Probá de nuevo.") }
+    try { await fn(); setMsg("") } catch { setMsg("No se pudo guardar. Prueba de nuevo.") }
     mutate()
   }
 
@@ -90,7 +90,7 @@ export default function TareasPage() {
       {error && <p className="text-sm text-red-400">No se pudieron cargar las tareas. ¿Corriste la migración de tareas en Supabase?</p>}
       {isLoading && <p className="text-sm text-zinc-500">Cargando…</p>}
       {!isLoading && !error && tasks.length === 0 && (
-        <p className="text-sm text-zinc-500">Todavía no hay tareas. Escribí una arriba; la ⭐ la sube como importante.</p>
+        <p className="text-sm text-zinc-500">Todavía no hay tareas. Escribe una arriba; la ⭐ la marca como importante.</p>
       )}
 
       {pending.length > 0 && <ul className="rounded-xl bg-zinc-800/60 border border-zinc-700">{pending.map(row)}</ul>}

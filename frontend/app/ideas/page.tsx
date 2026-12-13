@@ -22,7 +22,7 @@ export default function IdeasPage() {
   const current = ideas?.find(i => i.id === sel) ?? ideas?.[0] ?? null
 
   async function run(fn: () => Promise<unknown>) {
-    try { await fn(); setMsg("") } catch { setMsg("No se pudo guardar. Probá de nuevo.") }
+    try { await fn(); setMsg("") } catch { setMsg("No se pudo guardar. Prueba de nuevo.") }
     mutate()
   }
 
@@ -30,7 +30,7 @@ export default function IdeasPage() {
     <div className="px-4 md:px-8 py-5 md:py-6 pb-28">
       <header className="mb-5">
         <h1 className="text-2xl md:text-[28px] font-bold tracking-tight text-zinc-50">Ideas</h1>
-        <p className="text-sm text-zinc-400">Anotá la idea, abrila en ramas y, cuando esté madura, pasala a meta.</p>
+        <p className="text-sm text-zinc-400">Anota la idea, ábrela en ramas y, cuando esté madura, conviértela en meta.</p>
       </header>
 
       {error && <p className="text-sm text-red-400 mb-3">No se pudieron cargar las ideas. Si es la primera vez, falta correr la migración de Ideas en Supabase.</p>}
@@ -63,7 +63,7 @@ export default function IdeasPage() {
         {/* Mapa */}
         {current ? <IdeaMap key={current.id} idea={current} onChange={() => mutate()} onDeleted={() => { setSel(null); mutate() }} />
           : <div className="gc rounded-2xl p-10 text-center text-zinc-500 flex flex-col items-center gap-2">
-              <Lightbulb size={28} className="text-amber-400" />Elegí o creá una idea para abrir su mapa.
+              <Lightbulb size={28} className="text-amber-400" />Elige o crea una idea para abrir su mapa.
             </div>}
       </div>
     </div>
@@ -139,7 +139,7 @@ function IdeaMap({ idea, onChange, onDeleted }: { idea: Idea; onChange: () => vo
         </div>
       </div>
       {err && <p className="text-sm text-red-400 mt-2">{err}</p>}
-      <p className="text-xs text-zinc-500 mt-3">Tocá + para abrir una rama nueva. Tocá el texto de una rama para cambiarlo.</p>
+      <p className="text-xs text-zinc-500 mt-3">Toca + para abrir una rama nueva. Toca el texto de una rama para cambiarlo.</p>
     </section>
   )
 }

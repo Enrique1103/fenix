@@ -458,7 +458,7 @@ export async function getMonthStats(year: number, month: number): Promise<MonthS
   }
 }
 
-/** Cuántos días tardás en volver a un día perfecto después de una caída. */
+/** Cuántos días tardas en volver a un día perfecto después de una caída. */
 export async function getRecovery(): Promise<RecoveryStats> {
   const empty: RecoveryStats = { avg: 0, best: 0, worst: 0, last_fall: null, last_recovery_days: null, episodes: 0 }
   const [ids, first] = await Promise.all([activeHabitIds(), firstRecordDate()])
