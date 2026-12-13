@@ -41,8 +41,4 @@ export interface Goal {
   completed_at: string | null
 }
 
-export interface GoalsGraph {
-  goals: Goal[]
-  deps: { goal_id: number; depends_on_goal_id: number }[]
-}
 

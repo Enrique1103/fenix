@@ -3,7 +3,7 @@
 // acá nunca se pasa. La lógica que antes vivía en FastAPI (rachas, tendencias,
 // estadísticas, progreso de metas) está portada tal cual en las funciones de
 // abajo, calculada en el navegador.
-import { Habit, DayRecords, MonthSummary, HabitMonthStats, Goal, GoalsGraph, HabitState } from "./types"
+import { Habit, DayRecords, MonthSummary, HabitMonthStats, Goal, HabitState } from "./types"
 import { supabase } from "./supabase"
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -349,28 +349,6 @@ export async function detachHabit(goalId: number, habitId: string): Promise<void
 export async function setFocusGoal(goalId: number | null): Promise<void> {
   check(await supabase.from("goals").update({ is_focus: false }).eq("is_focus", true))
   if (goalId != null) check(await supabase.from("goals").update({ is_focus: true }).eq("id", goalId))
-}
-
-export async function getGoalDeps(goalId: number): Promise<number[]> {
-  const rows = check(await supabase.from("goal_deps").select("depends_on_goal_id").eq("goal_id", goalId)) as { depends_on_goal_id: number }[]
-  return rows.map(r => r.depends_on_goal_id)
-}
-
-export async function addGoalDep(goalId: number, dependsOnGoalId: number): Promise<void> {
-  check(await supabase.from("goal_deps")
-    .upsert({ goal_id: goalId, depends_on_goal_id: dependsOnGoalId }, { onConflict: "goal_id,depends_on_goal_id", ignoreDuplicates: true }))
-}
-
-export async function removeGoalDep(goalId: number, depId: number): Promise<void> {
-  check(await supabase.from("goal_deps").delete().eq("goal_id", goalId).eq("depends_on_goal_id", depId))
-}
-
-export async function getGoalsGraph(): Promise<GoalsGraph> {
-  const goals = check(await supabase.from("goals").select("*").is("completed_at", null)) as Goal[]
-  const deps = goals.length
-    ? check(await supabase.from("goal_deps").select("goal_id, depends_on_goal_id").in("goal_id", goals.map(g => g.id))) as GoalsGraph["deps"]
-    : []
-  return { goals, deps }
 }
 
 export const completeGoal = async (goalId: number): Promise<Goal> =>
