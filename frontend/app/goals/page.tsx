@@ -137,6 +137,26 @@ function PurposeStrip() {
 
 // ── GoalCard ──────────────────────────────────────────────────────────────────
 
+function WhyToggle({ why }: { why: string | null }) {
+  const [open, setOpen] = useState(false)
+  const reasons = (why ?? "").split("\n").map(l => l.replace(/^\s*[-•*·]\s*/, "").trim()).filter(Boolean)
+  if (reasons.length === 0) return null
+  return (
+    <div className="space-y-1.5">
+      <button onClick={() => setOpen(o => !o)} aria-expanded={open}
+        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors
+          ${open ? "border-rose-400/50 bg-rose-400/10 text-rose-500" : "border-[var(--card-line)] text-zinc-400 hover:text-rose-500 hover:border-rose-400/50"}`}>
+        <span aria-hidden>❤</span> Por qué ({reasons.length})
+      </button>
+      {open && (
+        <ul className="list-disc pl-5 space-y-0.5 text-sm leading-6 text-zinc-300 marker:text-rose-400">
+          {reasons.map((r, i) => <li key={i} className="break-words">{r}</li>)}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 function GoalCard({ goal, onEdit, onDelete, onAskComplete, onFocus, onImage }: {
   goal:          Goal
   onEdit:        () => void
@@ -231,6 +251,9 @@ function GoalCard({ goal, onEdit, onDelete, onAskComplete, onFocus, onImage }: {
             <CalendarDays size={12}/> Sin fecha, es un deseo. ¿Para cuándo?
           </button>
         )}
+
+        {/* Razones ("¿Por qué la quieres?"), plegadas */}
+        <WhyToggle why={goal.why ?? goal.commitment ?? null}/>
 
         {/* Avance */}
         <div className="space-y-1">
