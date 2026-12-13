@@ -3,7 +3,7 @@
 // acá nunca se pasa. La lógica que antes vivía en FastAPI (rachas, tendencias,
 // estadísticas, progreso de metas) está portada tal cual en las funciones de
 // abajo, calculada en el navegador.
-import { Habit, DayRecords, MonthSummary, HabitMonthStats, Goal, HabitState } from "./types"
+import { Habit, DayRecords, MonthSummary, HabitMonthStats, Goal, HabitState, Checkpoint } from "./types"
 import { supabase } from "./supabase"
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -330,6 +330,17 @@ export async function createGoal(data: {
 export async function updateGoal(id: number, data: Partial<Omit<Goal, "id" | "created_at" | "habit_ids">>): Promise<Goal> {
   const goal = check(await supabase.from("goals").update(withWhyFallback(data, await hasWhyColumn())).eq("id", id).select().single()) as Goal
   return (await withHabitIds([goal]))[0]
+}
+
+/** Guarda los hitos de una meta, ordenados por fecha (los sin fecha al final). */
+export async function setGoalCheckpoints(id: number, list: Checkpoint[]): Promise<void> {
+  const sorted = sortCheckpoints(list)
+  const res = await supabase.from("goals").update({ checkpoints: sorted }).eq("id", id)
+  if (res.error) throw new Error(/checkpoints/.test(res.error.message) ? "FALTA_SQL_HITOS" : res.error.message)
+}
+
+export function sortCheckpoints(list: Checkpoint[]): Checkpoint[] {
+  return [...list].sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"))
 }
 
 export async function deleteGoal(id: number): Promise<void> {

@@ -38,7 +38,17 @@ export interface Goal {
   why?: string | null
   /** Meta foco (solo una a la vez). */
   is_focus?: boolean
+  /** Hitos opcionales (marcas en el camino). Falta si no se corrió la migración de hitos. */
+  checkpoints?: Checkpoint[] | null
   completed_at: string | null
+}
+
+export interface Checkpoint {
+  id: string
+  text: string
+  /** AAAA-MM-DD */
+  date: string | null
+  done_at: string | null
 }
 
 
