@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import useSWR from "swr"
-import { Check, GripVertical, Plus, Trash2, X, Network, List as ListIcon, MoreHorizontal, CornerDownRight } from "lucide-react"
+import { Check, GripVertical, Plus, Trash2, X, Network, List as ListIcon, MoreHorizontal, CornerDownRight, Link2, ExternalLink } from "lucide-react"
 import TracyTip from "@/components/tracy-tip"
 import {
   getMilestones, createMilestone, renameMilestone, setMilestoneDone, deleteMilestone,
+  setMilestoneLinks, normalizeUrl, defaultLabel, type StepLink,
   buildTree, subtreeIds, planMove, saveMoves, sortSteps,
   type Milestone, type StepNode, type DropMode,
 } from "@/lib/milestones"
@@ -50,6 +51,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
   const [drop, setDrop]       = useState<Drop | null>(null)
   const [menu, setMenu]       = useState<{ id: number; x: number; y: number; top: number } | null>(null)
   const [moving, setMoving]   = useState<number | null>(null)
+  const [linking, setLinking] = useState<number | null>(null)
   const dropRef = useRef<Drop | null>(null)
   const orgRef  = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
@@ -98,6 +100,13 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
     setEditing(null)
     mutate(rows.filter(r => !gone.has(r.id)), false)
     await run(() => deleteMilestone(id))
+  }
+
+  const linksReady = rows.length === 0 || "links" in rows[0]
+  async function saveLinks(id: number, links: StepLink[]) {
+    if (!linksReady) { setMsg("Para usar enlaces, ejecuta el SQL de enlaces (20261213200000_pasos_enlaces.sql) en Supabase."); return }
+    mutate(rows.map(r => r.id === id ? { ...r, links } : r), false)
+    await run(() => setMilestoneLinks(id, links))
   }
 
   function confirmRemove(id: number) {
@@ -258,7 +267,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
 
   const shared: Shared = {
     goalId, rows, editing, setEditing, adding, setAdding, add, rename, confirmRemove, toggle, startDrag, dropOn,
-    dragId: drag?.id ?? null, canIndent, canOutdent, shift,
+    dragId: drag?.id ?? null, canIndent, canOutdent, shift, openLinks: id => setLinking(id),
     openMenu: (id, el) => { const r = el.getBoundingClientRect(); setMenu({ id, x: r.right, y: r.bottom, top: r.top }) },
   }
   const menuStep = menu ? rows.find(r => r.id === menu.id) : undefined
@@ -347,6 +356,9 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
             <MenuItem onClick={() => { setMenu(null); setEditing(null); setMoving(menuStep.id) }}>
               <CornerDownRight size={14}/> Mover debajo de…
             </MenuItem>
+            <MenuItem onClick={() => { setMenu(null); setEditing(null); setLinking(menuStep.id) }}>
+              <Link2 size={14}/> Enlaces (Drive)…
+            </MenuItem>
             <MenuItem danger onClick={() => { setMenu(null); confirmRemove(menuStep.id) }}>
               <Trash2 size={14}/> Borrar
             </MenuItem>
@@ -354,6 +366,10 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
         </>
       )}
 
+      {linking != null && rows.find(r => r.id === linking) && (
+        <LinksDialog step={rows.find(r => r.id === linking)!} ready={linksReady}
+          onSave={links => saveLinks(linking, links)} onClose={() => setLinking(null)}/>
+      )}
       {moving != null && (
         <MoveDialog rows={rows} tree={tree} id={moving} goalTitle={goalTitle}
           onPick={target => { setMoving(null); applyMove(moving, target, "inside") }}
@@ -363,6 +379,81 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
       <span className="sr-only">{done} de {rows.length} pasos hechos</span>
     </div>
   )
+}
+
+/** Enlaces de un paso: abrir, borrar y agregar (pegar el enlace de Drive). */
+function LinksDialog({ step, ready, onSave, onClose }: {
+  step: Milestone; ready: boolean; onSave: (links: StepLink[]) => void; onClose: () => void
+}) {
+  const links = step.links ?? []
+  const [url, setUrl] = useState("")
+  const [label, setLabel] = useState("")
+  const [err, setErr] = useState("")
+  function add(e: React.FormEvent) {
+    e.preventDefault()
+    const u = normalizeUrl(url)
+    if (!u) { setErr("Pega un enlace válido, por ejemplo de Google Drive."); return }
+    onSave([...links, { url: u, label: label.trim() || defaultLabel(u) }])
+    setUrl(""); setLabel(""); setErr("")
+  }
+  const field = "w-full bg-zinc-800 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-[13px] text-zinc-100 outline-none focus:border-amber-400"
+  return (
+    <div className="fixed inset-0 z-[72] grid place-items-center bg-black/40 p-4" onClick={onClose}
+      onKeyDown={e => { if (e.key === "Escape") onClose() }}>
+      <div role="dialog" aria-modal="true" aria-labelledby={`links-${step.id}`} onClick={e => e.stopPropagation()}
+        className="w-full max-w-[440px] max-h-[80vh] flex flex-col rounded-2xl border border-[var(--card-line)] bg-[var(--card)] shadow-2xl">
+        <div className="flex items-start gap-2 px-4 pt-4 pb-2">
+          <div className="flex-1 min-w-0">
+            <h3 id={`links-${step.id}`} className="text-sm font-semibold text-zinc-100">Enlaces del paso</h3>
+            <p className="text-xs text-zinc-500 truncate">{step.title}</p>
+          </div>
+          <button onClick={onClose} aria-label="Cerrar" className="p-1 rounded-lg text-zinc-500 hover:text-zinc-300"><X size={16}/></button>
+        </div>
+        <div className="overflow-y-auto px-4 pb-4 space-y-3">
+          {links.length > 0 ? (
+            <ul className="space-y-1">
+              {links.map((l, i) => (
+                <li key={i} className="flex items-center gap-2 rounded-lg border border-[var(--card-line)] px-2.5 py-1.5">
+                  <Link2 size={14} className="shrink-0 text-amber-500"/>
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 text-[13px] text-zinc-100 hover:text-amber-500">
+                    <span className="block truncate">{l.label}</span>
+                    <span className="block truncate text-[11px] text-zinc-500">{l.url}</span>
+                  </a>
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${l.label}`} className="p-1 rounded-md text-zinc-500 hover:text-amber-400"><ExternalLink size={13}/></a>
+                  <button onClick={() => onSave(links.filter((_, j) => j !== i))} aria-label={`Quitar ${l.label}`}
+                    className="p-1 rounded-md text-zinc-500 hover:text-red-400 hover:bg-red-500/10"><Trash2 size={13}/></button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-zinc-500">Todavía no hay enlaces. En Google Drive: clic derecho en el archivo → Compartir → Copiar enlace, y pégalo aquí.</p>
+          )}
+          {!ready && <p className="text-xs text-red-400">Para guardar enlaces, primero ejecuta el SQL de enlaces en Supabase.</p>}
+          <form onSubmit={add} className="space-y-1.5">
+            <input autoFocus value={url} onChange={e => setUrl(e.target.value)} placeholder="Pega el enlace (https://drive.google.com/…)" aria-label="Enlace" className={field}/>
+            <div className="flex gap-1.5">
+              <input value={label} onChange={e => setLabel(e.target.value)} placeholder="Nombre (opcional), ej.: Pasaporte" aria-label="Nombre del enlace" className={field}/>
+              <button type="submit" className="shrink-0 px-3 rounded-lg bg-amber-400 text-[#633806] text-[13px] font-semibold">Agregar</button>
+            </div>
+            {err && <p className="text-xs text-red-400">{err}</p>}
+          </form>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function LinkChips({ m }: { m: Milestone }) {
+  const links = m.links ?? []
+  if (links.length === 0) return null
+  return <>
+    {links.map((l, i) => (
+      <a key={i} href={l.url} target="_blank" rel="noopener noreferrer" title={l.url}
+        className="shrink-0 inline-flex items-center gap-1 max-w-[140px] rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[11px] text-amber-500 hover:bg-amber-400/20">
+        <Link2 size={11} className="shrink-0"/><span className="truncate">{l.label}</span>
+      </a>
+    ))}
+  </>
 }
 
 function MenuItem({ children, onClick, danger = false, autoFocus = false }: { children: React.ReactNode; onClick: () => void; danger?: boolean; autoFocus?: boolean }) {
@@ -436,6 +527,7 @@ interface Shared {
   canOutdent: (id: number) => boolean
   shift: (id: number, dir: 1 | -1, newTitle?: string) => void
   openMenu: (id: number, el: HTMLElement) => void
+  openLinks: (id: number) => void
 }
 
 function CheckBox({ done, onClick, label, small = false }: { done: boolean; onClick: () => void; label: string; small?: boolean }) {
@@ -567,7 +659,10 @@ function ListNode({ node, depth, ...s }: { node: StepNode; depth: number } & Sha
         <Grip m={node} s={s}/>
         <CheckBox done={!!node.done_at} onClick={() => s.toggle(node)} label={node.done_at ? `Desmarcar ${node.title}` : `Marcar ${node.title} como hecho`}/>
         {editing ? <EditBox node={node} s={s}/> : <>
-          <Title m={node} s={s} className="flex-1"/>
+          <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Title m={node} s={s}/>
+            <LinkChips m={node}/>
+          </span>
           <span className="hidden md:flex items-center opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
             <AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/><MenuBtn m={node} s={s}/>
           </span>
@@ -596,7 +691,7 @@ function OrgNode({ node, ...s }: { node: StepNode } & Shared) {
     <li>
       <div data-step-drop={node.id} data-goal={s.goalId} data-axis="x"
         onPointerDown={e => s.startDrag(e, node)} onKeyDown={e => tabKey(e, node, s)}
-        className={`org-step group relative w-[180px] min-h-[64px] rounded-xl px-2.5 py-2.5 flex items-start gap-1.5 transition-colors
+        className={`org-step group relative w-[180px] min-h-[64px] rounded-xl px-2.5 py-2.5 flex items-start gap-1.5 transition-colors ${node.links?.length && !editing ? "pb-6" : ""}
           ${editing ? "" : "cursor-grab active:cursor-grabbing"} ${s.dragId === node.id ? "opacity-40" : ""}`}>
         <DropLine mode={s.dropOn(node.id)}/>
         {editing ? <EditBox node={node} s={s} stacked/> : <>
@@ -607,6 +702,12 @@ function OrgNode({ node, ...s }: { node: StepNode } & Shared) {
               ${done ? "line-through text-zinc-500" : "text-zinc-100"}`}>
             {node.title}
           </button>
+          {(node.links?.length ?? 0) > 0 && (
+            <button onClick={() => s.openLinks(node.id)} title="Enlaces" aria-label={`Enlaces de ${node.title}`}
+              className="absolute bottom-1 right-1.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] text-amber-500 hover:bg-amber-400/15">
+              <Link2 size={11}/>{node.links!.length}
+            </button>
+          )}
           <span className="absolute -top-3 -right-3 z-20 flex items-center rounded-lg border border-[var(--card-line)] bg-[var(--card)] shadow-sm opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
             <AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/><MenuBtn m={node} s={s}/>
           </span>
