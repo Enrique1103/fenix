@@ -36,9 +36,11 @@ export function useSteps(goalId: number) {
   return useSWR<Milestone[]>(["milestones", goalId], () => getMilestones(goalId), { revalidateOnFocus: false })
 }
 
-export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
+export default function GoalSteps({ goalId, goalTitle, onAllDone, hideTitle = false }: {
   goalId: number
   goalTitle: string
+  /** La tarjeta ya muestra "Pasos" en su encabezado plegable. */
+  hideTitle?: boolean
   /** Se llama cuando se tilda el último paso pendiente. */
   onAllDone: () => void
 }) {
@@ -275,7 +277,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-zinc-100">Pasos</span>
+        {hideTitle ? <span/> : <span className="text-sm font-semibold text-zinc-100">Pasos</span>}
         <button onClick={() => setView(v => v === "list" ? "org" : "list")}
           className="hidden md:flex items-center gap-1.5 text-xs text-zinc-400 hover:text-amber-400 px-2 py-1 rounded-lg hover:bg-amber-500/10 transition-colors">
           {view === "list" ? <><Network size={13}/> Ver como organigrama</> : <><ListIcon size={13}/> Ver como lista</>}

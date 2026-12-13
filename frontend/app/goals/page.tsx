@@ -7,11 +7,11 @@ import { useGoals } from "@/lib/swr-hooks"
 import {
   Plus, Pencil, Trash2, X, Check, CalendarDays,
   Trophy, ImageIcon, Star, Compass,
-  Flame,
+  Flame, ChevronDown, ListChecks,
 } from "lucide-react"
-import { createGoal, updateGoal, deleteGoal, setFocusGoal, completeGoal, getCompletedGoals } from "@/lib/api"
+import { createGoal, updateGoal, deleteGoal, setFocusGoal, completeGoal, getCompletedGoals, setGoalCheckpoints, sortCheckpoints } from "@/lib/api"
 import { getPillars, savePillars } from "@/lib/prefs"
-import { Goal } from "@/lib/types"
+import { Goal, Checkpoint } from "@/lib/types"
 import { supabase } from "@/lib/supabase"
 import { DateInput } from "@/components/date-input"
 import TracyTip from "@/components/tracy-tip"
@@ -138,20 +138,47 @@ function PurposeStrip() {
 
 // ── GoalCard ──────────────────────────────────────────────────────────────────
 
-function WhyToggle({ why }: { why: string | null }) {
-  const [open, setOpen] = useState(false)
+type SectionKey = "why" | "hitos" | "pasos"
+const SECTION_DEFAULTS: Record<SectionKey, boolean> = { why: true, hitos: false, pasos: false }
+
+/** Secciones abiertas/cerradas de una tarjeta, recordadas por meta en este navegador. */
+function useSections(goalId: number) {
+  const key = `fenix-goal-sections-${goalId}`
+  const [open, setOpen] = useState<Record<SectionKey, boolean>>(() => {
+    if (typeof window === "undefined") return SECTION_DEFAULTS
+    try { return { ...SECTION_DEFAULTS, ...JSON.parse(localStorage.getItem(key) ?? "{}") } } catch { return SECTION_DEFAULTS }
+  })
+  const toggle = (k: SectionKey) => setOpen(prev => {
+    const next = { ...prev, [k]: !prev[k] }
+    try { localStorage.setItem(key, JSON.stringify(next)) } catch {}
+    return next
+  })
+  return [open, toggle] as const
+}
+
+/** Botón-píldora de una sección plegable (mismo estilo para Por qué, Hitos y Pasos). */
+function SectionPill({ open, onClick, icon, children }: { open: boolean; onClick: () => void; icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} aria-expanded={open}
+      className={`group inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors
+        ${open ? "border-amber-400/60 bg-amber-400/10 text-amber-500" : "border-[var(--card-line)] text-zinc-400 hover:text-amber-500 hover:border-amber-400/50"}`}>
+      {icon}
+      {children}
+      <ChevronDown size={12} aria-hidden className={`transition-transform ${open ? "rotate-180" : ""}`}/>
+    </button>
+  )
+}
+
+function WhySection({ why, open, onToggle }: { why: string | null; open: boolean; onToggle: () => void }) {
   const reasons = (why ?? "").split("\n").map(l => l.replace(/^\s*[-•*·]\s*/, "").trim()).filter(Boolean)
   if (reasons.length === 0) return null
   return (
     <div className="space-y-1.5">
-      <button onClick={() => setOpen(o => !o)} aria-expanded={open}
-        className={`group inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors
-          ${open ? "border-amber-400/60 bg-amber-400/10 text-amber-500" : "border-[var(--card-line)] text-zinc-400 hover:text-amber-500 hover:border-amber-400/50"}`}>
-        <Flame size={13} aria-hidden
-          className={open ? "why-flame-on text-amber-500" : "text-zinc-500 group-hover:text-amber-500 transition-colors"}
-          fill={open ? "currentColor" : "none"}/>
+      <SectionPill open={open} onClick={onToggle}
+        icon={<Flame size={13} aria-hidden fill={open ? "currentColor" : "none"}
+          className={open ? "why-flame-on text-amber-500" : "text-zinc-500 group-hover:text-amber-500 transition-colors"}/>}>
         Por qué ({reasons.length})
-      </button>
+      </SectionPill>
       {open && (
         <ul className="list-disc pl-5 space-y-0.5 text-sm leading-6 text-zinc-300 marker:text-amber-400">
           {reasons.map((r, i) => <li key={i} className="break-words">{r}</li>)}
@@ -161,8 +188,80 @@ function WhyToggle({ why }: { why: string | null }) {
   )
 }
 
-function GoalCard({ goal, onEdit, onDelete, onAskComplete, onFocus, onImage }: {
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` }
+
+function HitosSection({ list, open, onToggle, onChange }: {
+  list: Checkpoint[]; open: boolean; onToggle: () => void; onChange: (list: Checkpoint[]) => Promise<void>
+}) {
+  const [party, setParty] = useState<string | null>(null)
+  const [err, setErr] = useState("")
+  if (list.length === 0) return null
+  const done = list.filter(c => c.done_at).length
+  const today = todayISO()
+
+  async function tick(c: Checkpoint) {
+    const nowDone = !c.done_at
+    if (nowDone) { setParty(c.id); setTimeout(() => setParty(p => p === c.id ? null : p), 1800) }
+    try {
+      setErr("")
+      await onChange(list.map(x => x.id === c.id ? { ...x, done_at: nowDone ? new Date().toISOString() : null } : x))
+    } catch { setErr("No se pudo guardar. Prueba de nuevo.") }
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <SectionPill open={open} onClick={onToggle} icon={<span aria-hidden>🚩</span>}>
+        Hitos ({done}/{list.length})
+      </SectionPill>
+      {open && (
+        <ul className="space-y-1">
+          {sortCheckpoints(list).map(c => {
+            const late = !c.done_at && !!c.date && c.date < today
+            return (
+              <li key={c.id} className="relative flex items-center gap-2.5 py-0.5">
+                <button onClick={() => tick(c)} aria-pressed={!!c.done_at}
+                  aria-label={c.done_at ? `Desmarcar hito ${c.text}` : `Marcar hito ${c.text} como cumplido`}
+                  className={`w-[18px] h-[18px] shrink-0 rounded-[5px] border-2 grid place-items-center transition-colors
+                    ${c.done_at ? "border-transparent" : "border-zinc-500 hover:border-amber-400"}`}
+                  style={c.done_at ? { background: "#1f7f6d" } : undefined}>
+                  {c.done_at && <Check size={11} strokeWidth={3} className="text-white"/>}
+                </button>
+                <span className={`flex-1 min-w-0 break-words text-sm ${c.done_at ? "line-through text-zinc-500" : "text-zinc-100"}`}>{c.text}</span>
+                {c.date && (
+                  <span className={`shrink-0 text-xs tabular-nums ${late ? "text-amber-500 font-semibold" : "text-zinc-500"}`}
+                    title={late ? "La fecha ya pasó: pon una nueva y sigue adelante" : undefined}>
+                    {late && "⏰ "}{fmtDate(c.date)}
+                  </span>
+                )}
+                {party === c.id && <Celebration/>}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {err && <p className="text-xs text-red-400">{err}</p>}
+    </div>
+  )
+}
+
+/** Festejo breve al cumplir un hito: confeti y "¡Hito cumplido! 🎉". */
+function Celebration() {
+  const colors = ["#ef9f27", "#1f7f6d", "#e5484d", "#3b82f6", "#f5d04a"]
+  return (
+    <span aria-live="polite" className="pointer-events-none absolute left-0 top-1/2 z-20">
+      {Array.from({ length: 14 }).map((_, i) => {
+        const ang = (i / 14) * Math.PI * 2
+        return <span key={i} className="hito-confetti absolute w-1.5 h-2.5 rounded-[1px]"
+          style={{ background: colors[i % colors.length], ["--dx" as string]: `${Math.cos(ang) * (34 + (i % 3) * 10)}px`, ["--dy" as string]: `${Math.sin(ang) * (26 + (i % 4) * 8) - 10}px`, ["--rot" as string]: `${i * 47}deg` }}/>
+      })}
+      <span className="hito-badge absolute left-7 -top-3 whitespace-nowrap rounded-full bg-[#1f7f6d] px-2.5 py-0.5 text-xs font-semibold text-white shadow">¡Hito cumplido! 🎉</span>
+    </span>
+  )
+}
+
+function GoalCard({ goal, onEdit, onDelete, onAskComplete, onFocus, onImage, onCheckpoints }: {
   goal:          Goal
+  onCheckpoints: (list: Checkpoint[]) => Promise<void>
   onEdit:        () => void
   onDelete:      () => void
   onAskComplete: () => void
@@ -179,6 +278,7 @@ function GoalCard({ goal, onEdit, onDelete, onAskComplete, onFocus, onImage }: {
   const [imgErr, setImgErr] = useState("")
   // Con foto: en laptop, marco fijo a la izquierda y la meta a la derecha (los pasos con scroll).
   const side = !!goal.image_url
+  const [sec, toggleSec] = useSections(goal.id)
 
   async function pick(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]
@@ -205,8 +305,8 @@ function GoalCard({ goal, onEdit, onDelete, onAskComplete, onFocus, onImage }: {
         </div>
       )}
 
-      <div className={`p-4 min-w-0 ${side ? "md:flex md:flex-col md:min-h-0 md:h-full" : ""}`}>
-      <div className="space-y-3 shrink-0">
+      <div className={`p-4 min-w-0 ${side ? "md:h-full md:overflow-y-auto" : ""}`}>
+      <div className="space-y-3">
         {/* Estrella · acciones */}
         <div className="flex items-center justify-between gap-2 -mt-1">
           {"is_focus" in goal ? (
@@ -256,27 +356,32 @@ function GoalCard({ goal, onEdit, onDelete, onAskComplete, onFocus, onImage }: {
           </button>
         )}
 
-        {/* Razones ("¿Por qué la quieres?"), plegadas */}
-        <WhyToggle why={goal.why ?? goal.commitment ?? null}/>
+        {/* Por qué (abierto por defecto) */}
+        <WhySection why={goal.why ?? goal.commitment ?? null} open={sec.why} onToggle={() => toggleSec("why")}/>
 
-        {/* Avance */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-zinc-500">Avance</span>
-            <span className="font-semibold tabular-nums text-zinc-300">{done} de {steps.length} pasos</span>
+        {/* Hitos (plegado por defecto; solo si la meta tiene) */}
+        <HitosSection list={goal.checkpoints ?? []} open={sec.hitos} onToggle={() => toggleSec("hitos")} onChange={onCheckpoints}/>
+
+        {/* Pasos (plegado por defecto; la barra de avance siempre se ve) */}
+        <div className="space-y-1.5 border-t border-zinc-700/60 pt-3">
+          <div className="flex items-center justify-between gap-2">
+            <SectionPill open={sec.pasos} onClick={() => toggleSec("pasos")} icon={<ListChecks size={13} aria-hidden/>}>
+              Pasos
+            </SectionPill>
+            <span className="text-xs font-semibold tabular-nums text-zinc-300">{done} de {steps.length} pasos</span>
           </div>
           <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
             <div className="h-full rounded-full transition-all duration-500"
               style={{ width: `${pct}%`, backgroundColor: pct === 100 ? "#1f7f6d" : "#ef9f27" }}/>
           </div>
         </div>
-
       </div>
 
-        {/* Árbol de pasos (con foto en laptop: scroll propio si no entra en la altura del marco) */}
-        <div className={`border-t border-zinc-700/60 pt-3 mt-3 ${side ? "md:flex-1 md:min-h-0 md:overflow-y-auto md:pr-1" : ""}`}>
-          <GoalSteps goalId={goal.id} goalTitle={goal.title} onAllDone={onAskComplete}/>
-        </div>
+        {sec.pasos && (
+          <div className="pt-3">
+            <GoalSteps goalId={goal.id} goalTitle={goal.title} onAllDone={onAskComplete} hideTitle/>
+          </div>
+        )}
       </div>
     </article>
   )
@@ -339,14 +444,19 @@ function AchievementsTab({ onReopened }: { onReopened: () => void }) {
   )
 }
 
-// ── GoalModal (solo 3 campos) ─────────────────────────────────────────────────
+// ── GoalModal (3 campos + hitos opcionales) ───────────────────────────────────
+
+const newCp = (): Checkpoint => ({ id: Math.random().toString(36).slice(2, 10), text: "", date: null, done_at: null })
 
 function GoalModal({ initial, preset, onSave, onClose }: {
   initial?: Goal
   preset?:  string
-  onSave:   (data: { title: string; deadline: string | null; why: string | null }) => Promise<void>
+  onSave:   (data: { title: string; deadline: string | null; why: string | null }, checkpoints: Checkpoint[] | null) => Promise<void>
   onClose:  () => void
 }) {
+  const startCps = sortCheckpoints(initial?.checkpoints ?? [])
+  const [useCps,   setUseCps]   = useState(startCps.length > 0)
+  const [cps,      setCps]      = useState<Checkpoint[]>(startCps)
   const [title,    setTitle]    = useState(initial?.title ?? preset ?? "")
   const [deadline, setDeadline] = useState(initial?.deadline ?? "")
   const [why,      setWhy]      = useState(initial?.why ?? initial?.commitment ?? "")
@@ -357,11 +467,28 @@ function GoalModal({ initial, preset, onSave, onClose }: {
     if (!title.trim() || saving) return
     setSaving(true); setErr("")
     try {
-      await onSave({ title: title.trim(), deadline: deadline || null, why: why.trim() || null })
+      const clean = useCps ? sortCheckpoints(cps.filter(c => c.text.trim()).map(c => ({ ...c, text: c.text.trim() }))) : []
+      const changed = JSON.stringify(clean) !== JSON.stringify(startCps)
+      await onSave({ title: title.trim(), deadline: deadline || null, why: why.trim() || null }, changed ? clean : null)
       onClose()
-    } catch { setErr("No se pudo guardar. Prueba de nuevo.") }
+    } catch (e) {
+      setErr(e instanceof Error && e.message === "FALTA_SQL_HITOS"
+        ? "La meta se guardó, pero los hitos no: primero ejecuta el SQL de hitos en Supabase."
+        : "No se pudo guardar. Prueba de nuevo.")
+    }
     finally { setSaving(false) }
   }
+
+  function toggleCps(on: boolean) {
+    if (on) { setUseCps(true); if (cps.length === 0) setCps([newCp()]); return }
+    const filled = cps.filter(c => c.text.trim()).length
+    if (filled > 0 && !window.confirm(`Vas a borrar ${filled === 1 ? "el hito cargado" : `los ${filled} hitos cargados`}. ¿Seguro?`)) return
+    setUseCps(false); setCps([])
+  }
+  const editCp = (id: string, p: Partial<Checkpoint>) => setCps(list => {
+    const next = list.map(c => c.id === id ? { ...c, ...p } : c)
+    return "date" in p ? sortCheckpoints(next) : next
+  })
 
   const field = "w-full bg-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-amber-400/50"
 
@@ -401,6 +528,36 @@ function GoalModal({ initial, preset, onSave, onClose }: {
             <textarea id="goal-why" value={why} onChange={e => setWhy(e.target.value)} rows={2}
               placeholder="Lo que me mueve a lograrla" className={`${field} resize-none`}/>
             <TracyTip text="Cuantas más razones tengas, más fuerza tendrás en los días difíciles. Pregúntate: ¿qué cambia en mi vida?, ¿a quién beneficia?, ¿cómo me voy a sentir ese día? Escribe una razón por línea."/>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="flex items-center gap-2 text-sm font-medium text-zinc-200 cursor-pointer select-none">
+              <input type="checkbox" checked={useCps} onChange={e => toggleCps(e.target.checked)}
+                className="w-4 h-4 accent-[#ef9f27] cursor-pointer"/>
+              Usar hitos (marcas en el camino)
+            </label>
+            <p className="text-xs text-zinc-500">Puntos de control con fecha que te dicen si vas a tiempo.</p>
+            <TracyTip text="Si tu meta es grande, divídela en metas más pequeñas con su propia fecha. Cada hito debe ser medible: un número o un hecho que puedas comprobar. Si no llegas a tiempo, pon una nueva fecha y sigue adelante: no hay metas irreales, solo plazos irreales. Y celebra cada hito que alcances."/>
+            {useCps && (
+              <div className="space-y-1.5 pt-1">
+                {cps.map((c, i) => (
+                  <div key={c.id} className="flex items-center gap-1.5">
+                    <span aria-hidden className="text-sm">🚩</span>
+                    <input value={c.text} onChange={e => editCp(c.id, { text: e.target.value })} aria-label={`Hito ${i + 1}`}
+                      placeholder="Ej.: 20 videos" className={`${field} !py-2 flex-1 min-w-0`}/>
+                    <input type="date" value={c.date ?? ""} onChange={e => editCp(c.id, { date: e.target.value || null })}
+                      aria-label={`Fecha del hito ${i + 1}`}
+                      className={`${field} !py-2 !w-[9.5rem] shrink-0`}/>
+                    <button type="button" onClick={() => setCps(list => list.filter(x => x.id !== c.id))} aria-label={`Borrar hito ${i + 1}`}
+                      className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 shrink-0"><Trash2 size={14}/></button>
+                  </div>
+                ))}
+                <button type="button" onClick={() => setCps(list => [...list, newCp()])}
+                  className="flex items-center gap-1 text-xs font-medium text-amber-500 hover:text-amber-400 px-1 py-1">
+                  <Plus size={13}/> Hito
+                </button>
+              </div>
+            )}
           </div>
           {err && <p className="text-xs text-red-400">{err}</p>}
         </div>
@@ -450,10 +607,15 @@ export default function GoalsPage() {
   const [editing,    setEditing]    = useState<Goal | undefined>(undefined)
   const [completing, setCompleting] = useState<Goal | null>(null)
 
-  async function handleSave(data: { title: string; deadline: string | null; why: string | null }) {
-    if (editing) await updateGoal(editing.id, data)
-    else await createGoal(data)
-    await mutate()
+  async function handleSave(data: { title: string; deadline: string | null; why: string | null }, checkpoints: Checkpoint[] | null) {
+    const id = editing ? (await updateGoal(editing.id, data), editing.id) : (await createGoal(data)).id
+    try { if (checkpoints) await setGoalCheckpoints(id, checkpoints) }
+    finally { await mutate() }
+  }
+
+  async function handleCheckpoints(goal: Goal, list: Checkpoint[]) {
+    mutate(goals.map(g => g.id === goal.id ? { ...g, checkpoints: list } : g), false)
+    try { await setGoalCheckpoints(goal.id, list) } finally { await mutate() }
   }
 
   async function handleDelete(goal: Goal) {
@@ -530,6 +692,7 @@ export default function GoalsPage() {
               onAskComplete={() => setCompleting(goal)}
               onFocus={() => handleFocus(goal)}
               onImage={url => handleImage(goal, url)}
+              onCheckpoints={list => handleCheckpoints(goal, list)}
             />
           ))
         )}

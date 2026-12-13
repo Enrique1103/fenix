@@ -237,3 +237,10 @@ select option { background-color: var(--g-900); color: var(--g-100); }
 @keyframes why-flame-flicker { 0%,100% { transform: scale(1) rotate(-3deg); filter: drop-shadow(0 0 2px rgba(239,159,39,.55)); } 50% { transform: scale(1.12) rotate(3deg); filter: drop-shadow(0 0 5px rgba(239,159,39,.9)); } }
 .why-flame-on { transform-origin: 50% 90%; animation: why-flame-ignite .35s ease-out, why-flame-flicker 1.4s ease-in-out .35s infinite; }
 @media (prefers-reduced-motion: reduce) { .why-flame-on { animation: none; } }
+
+/* Festejo al cumplir un hito */
+@keyframes hito-confetti { 0% { transform: translate(0,0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 30px)) rotate(var(--rot)); opacity: 0; } }
+.hito-confetti { left: 9px; top: -5px; animation: hito-confetti .9s cubic-bezier(.2,.7,.4,1) forwards; }
+@keyframes hito-badge { 0% { transform: scale(.6) translateY(4px); opacity: 0; } 15% { transform: scale(1.08); opacity: 1; } 25% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+.hito-badge { animation: hito-badge 1.8s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .hito-confetti { display: none; } .hito-badge { animation: none; } }
