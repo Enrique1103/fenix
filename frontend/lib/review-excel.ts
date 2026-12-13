@@ -42,7 +42,7 @@ export async function exportWeek(w: WeekSummary, r: Reflection) {
     y++
   }
   section("Tareas hechas", w.tasksDone)
-  section("Hitos cumplidos", w.milestonesDone.map(m => m.goal ? `${m.title} (${m.goal})` : m.title))
+  section("Pasos cumplidos", w.milestonesDone.map(m => m.goal ? `${m.title} (${m.goal})` : m.title))
   section("Logros de la semana", r.wins ? [r.wins] : [])
   section("Qué aprendí", r.lessons ? [r.lessons] : [])
   section("Foco de la próxima semana", r.next_focus ? [r.next_focus] : [])

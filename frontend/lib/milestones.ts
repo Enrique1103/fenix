@@ -1,4 +1,4 @@
-// Hitos de una meta. Archivo aparte de api.ts a propósito.
+// Pasos de una meta (tabla milestones; antes se llamaban "hitos"). Archivo aparte de api.ts a propósito.
 import { supabase } from "./supabase"
 
 export interface Milestone {
@@ -6,6 +6,8 @@ export interface Milestone {
   goal_id: number
   title: string
   depends_on: number | null
+  /** "En espera": depende de trámites u otras personas. Falta si no se corrió la migración. */
+  on_hold?: boolean
   done_at: string | null
   created_at: string
 }
@@ -16,7 +18,7 @@ function check<T>(res: { data: T | null; error: { message: string } | null }): T
 }
 
 export async function getMilestones(goalId: number): Promise<Milestone[]> {
-  return check(await supabase.from("milestones").select("id,goal_id,title,depends_on,done_at,created_at")
+  return check(await supabase.from("milestones").select("*")
     .eq("goal_id", goalId).order("created_at")) as Milestone[]
 }
 
@@ -28,17 +30,27 @@ export async function setMilestoneDone(id: number, done: boolean): Promise<void>
   check(await supabase.from("milestones").update({ done_at: done ? new Date().toISOString() : null }).eq("id", id))
 }
 
+export async function setMilestoneHold(id: number, onHold: boolean): Promise<void> {
+  check(await supabase.from("milestones").update({ on_hold: onHold }).eq("id", id))
+}
+
 export async function deleteMilestone(id: number): Promise<void> {
   check(await supabase.from("milestones").delete().eq("id", id))
 }
 
-export type MilestoneStatus = "done" | "current" | "blocked"
+export type MilestoneStatus = "done" | "current" | "blocked" | "hold"
 
-/** Estado de cada hito: cumplido, en curso (su previo está cumplido) o bloqueado. */
+/** Estado de cada paso: cumplido, en espera (trámite u otra persona), bloqueado (su previo no está cumplido) o en curso. */
 export function milestoneStatus(m: Milestone, all: Milestone[]): MilestoneStatus {
   if (m.done_at) return "done"
+  if (m.on_hold) return "hold"
   const dep = m.depends_on ? all.find(x => x.id === m.depends_on) : null
   return !dep || dep.done_at ? "current" : "blocked"
+}
+
+/** Primer paso pendiente que se puede hacer ya (ni en espera ni bloqueado). */
+export function nextStep(all: Milestone[]): Milestone | undefined {
+  return all.find(m => milestoneStatus(m, all) === "current")
 }
 
 /** Agrupa en niveles para el organigrama: nivel 0 = sin dependencia, nivel n = depende de uno del n-1. */
@@ -58,7 +70,7 @@ export function milestoneLevels(all: Milestone[]): Milestone[][] {
   return levels.filter(Boolean)
 }
 
-/** Hitos cumplidos de todas las metas, para la pestaña Logros. */
+/** Pasos cumplidos de todas las metas, para la pestaña Logros. */
 export async function getCompletedMilestones(): Promise<{ id: number; title: string; done_at: string; goal: string }[]> {
   const rows = check(await supabase.from("milestones").select("id, title, done_at, goals(title)")
     .not("done_at", "is", null).order("done_at", { ascending: false })) as unknown as

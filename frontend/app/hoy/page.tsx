@@ -7,6 +7,7 @@ import { useHabits } from "@/lib/swr-hooks"
 import { isoDate, setMood } from "@/lib/api"
 import { getDay, setEntry, getMood, getLiveStreak, flameFor, dayComplete, dayCounts, getHabitMeta, scheduledOn, scheduleOn, setKey, setSchedule, type DayEntry } from "@/lib/today"
 import type { HabitState } from "@/lib/types"
+import HoyGoals from "@/components/hoy-goals"
 
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
@@ -127,6 +128,9 @@ export default function HoyPage() {
           <ChevronRight size={18} />
         </button>
       </header>
+
+      {/* Mis metas + próximo paso de la meta foco */}
+      <HoyGoals />
 
       {/* Aviso de racha */}
       {atRisk && (

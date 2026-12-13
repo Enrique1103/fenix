@@ -3,7 +3,7 @@
 // acá nunca se pasa. La lógica que antes vivía en FastAPI (rachas, tendencias,
 // estadísticas, progreso de metas) está portada tal cual en las funciones de
 // abajo, calculada en el navegador.
-import { Habit, DayRecords, MonthSummary, HabitMonthStats, Goal, GoalProgress, GoalsGraph, HabitState } from "./types"
+import { Habit, DayRecords, MonthSummary, HabitMonthStats, Goal, GoalsGraph, HabitState } from "./types"
 import { supabase } from "./supabase"
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -307,17 +307,28 @@ export async function getGoals(): Promise<Goal[]> {
   return withHabitIds(goals)
 }
 
+// Mientras no se corra la migración de Metas (columna why), "¿Por qué la quiero?" se guarda en commitment.
+let whyColumn: boolean | null = null
+async function hasWhyColumn(): Promise<boolean> {
+  if (whyColumn === null) whyColumn = !(await supabase.from("goals").select("why").limit(1)).error
+  return whyColumn
+}
+function withWhyFallback<T extends { why?: string | null }>(data: T, hasWhy: boolean) {
+  if (hasWhy || !("why" in data)) return data
+  const { why, ...rest } = data
+  return { ...rest, commitment: why ?? null }
+}
+
 export async function createGoal(data: {
-  title: string; description?: string | null; commitment?: string | null;
-  deadline?: string | null; image_url?: string | null;
-  goal_type?: "action" | "mindset"; horizon?: "short" | "long"
+  title: string; description?: string | null; why?: string | null;
+  deadline?: string | null; image_url?: string | null
 }): Promise<Goal> {
-  const goal = check(await supabase.from("goals").insert({ ...data, created_at: new Date().toISOString() }).select().single()) as Goal
+  const goal = check(await supabase.from("goals").insert({ ...withWhyFallback(data, await hasWhyColumn()), created_at: new Date().toISOString() }).select().single()) as Goal
   return { ...goal, habit_ids: [] }
 }
 
 export async function updateGoal(id: number, data: Partial<Omit<Goal, "id" | "created_at" | "habit_ids">>): Promise<Goal> {
-  const goal = check(await supabase.from("goals").update(data).eq("id", id).select().single()) as Goal
+  const goal = check(await supabase.from("goals").update(withWhyFallback(data, await hasWhyColumn())).eq("id", id).select().single()) as Goal
   return (await withHabitIds([goal]))[0]
 }
 
@@ -334,67 +345,10 @@ export async function detachHabit(goalId: number, habitId: string): Promise<void
   check(await supabase.from("goal_habits").delete().eq("goal_id", goalId).eq("habit_id", habitId))
 }
 
-export async function getGoalProgress(goalId: number): Promise<GoalProgress> {
-  const goal = check(await supabase.from("goals").select("goal_type").eq("id", goalId).single()) as { goal_type: string }
-  const goalType = goal.goal_type === "mindset" ? "mindset" : "action"
-  const links = check(await supabase.from("goal_habits").select("habit_id, linked_at").eq("goal_id", goalId)) as
-    { habit_id: string; linked_at: string }[]
-  if (!links.length) {
-    return goalType === "mindset"
-      ? { goal_type: "mindset", streak_current: 0, streak_best: 0 }
-      : { goal_type: "action", pct: 0, perfect_days: 0, active_days: 0, streak_current: 0, streak_best: 0 }
-  }
-  const habitIds = links.map(l => l.habit_id)
-  const start = parseDate(links.map(l => l.linked_at.slice(0, 10)).sort()[0])
-  const t = today()
-  const days = byDate(await recordsInRange(isoDate(start), isoDate(t), habitIds))
-  const dayOf = (d: Date) => days[isoDate(d)] ?? {}
-
-  if (goalType === "mindset") {
-    const anyDone = (d: Date) => habitIds.some(h => dayOf(d)[h] === "done")
-    let current = 0
-    for (let c = t; c >= start && anyDone(c); c = addDays(c, -1)) current++
-    let best = 0, run = 0
-    for (let c = start; c <= t; c = addDays(c, 1)) {
-      if (anyDone(c)) best = Math.max(best, ++run)
-      else run = 0
-    }
-    return { goal_type: "mindset", streak_current: current, streak_best: best }
-  }
-
-  const activeAndDone = (d: Date) => {
-    const day = dayOf(d)
-    const active = habitIds.length - habitIds.filter(h => day[h] === "rest").length
-    return { active, done: habitIds.filter(h => day[h] === "done").length }
-  }
-  let total = 0, activeDays = 0, perfectDays = 0
-  for (let c = start; c <= t; c = addDays(c, 1)) {
-    const { active, done } = activeAndDone(c)
-    if (active <= 0) continue
-    total += done / active
-    activeDays++
-    if (done === active) perfectDays++
-  }
-  let current = 0
-  for (let c = t; c >= start; c = addDays(c, -1)) {
-    const { active, done } = activeAndDone(c)
-    if (active <= 0) continue
-    if (done === active) current++
-    else break
-  }
-  let best = 0, run = 0
-  for (let c = start; c <= t; c = addDays(c, 1)) {
-    const { active, done } = activeAndDone(c)
-    if (active <= 0) continue
-    if (done === active) best = Math.max(best, ++run)
-    else run = 0
-  }
-  return {
-    goal_type: "action",
-    pct: activeDays > 0 ? round1(total / activeDays * 100) : 0,
-    perfect_days: perfectDays, active_days: activeDays,
-    streak_current: current, streak_best: best,
-  }
+/** Marca una meta como foco (o ninguna con null). Solo una a la vez: primero se apaga la anterior. */
+export async function setFocusGoal(goalId: number | null): Promise<void> {
+  check(await supabase.from("goals").update({ is_focus: false }).eq("is_focus", true))
+  if (goalId != null) check(await supabase.from("goals").update({ is_focus: true }).eq("id", goalId))
 }
 
 export async function getGoalDeps(goalId: number): Promise<number[]> {
@@ -420,7 +374,7 @@ export async function getGoalsGraph(): Promise<GoalsGraph> {
 }
 
 export const completeGoal = async (goalId: number): Promise<Goal> =>
-  check(await supabase.from("goals").update({ completed_at: isoDate(today()) }).eq("id", goalId).select().single()) as Goal
+  check(await supabase.from("goals").update({ completed_at: isoDate(today()), is_focus: false }).eq("id", goalId).select().single()) as Goal
 
 export const reopenGoal = async (goalId: number): Promise<Goal> =>
   check(await supabase.from("goals").update({ completed_at: null }).eq("id", goalId).select().single()) as Goal

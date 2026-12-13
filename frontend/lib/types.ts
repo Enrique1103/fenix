@@ -31,14 +31,15 @@ export interface Goal {
   image_url: string | null
   created_at: string
   habit_ids: string[]
-  goal_type: "action" | "mindset"
-  horizon: "short" | "long"
+  /** Columnas viejas: quedan en la base pero la app ya no las usa. */
+  goal_type?: "action" | "mindset"
+  horizon?: "short" | "long"
+  /** "¿Por qué la quiero?" (reemplaza a Compromiso). Falta si no se corrió la migración. */
+  why?: string | null
+  /** Meta foco (solo una a la vez). */
+  is_focus?: boolean
   completed_at: string | null
 }
-
-export type GoalProgress =
-  | { goal_type: "action"; pct: number; perfect_days: number; active_days: number; streak_current: number; streak_best: number }
-  | { goal_type: "mindset"; streak_current: number; streak_best: number }
 
 export interface GoalsGraph {
   goals: Goal[]

@@ -98,7 +98,7 @@ export default function RevisionPage() {
 
       <div className="grid md:grid-cols-2 gap-4">
         <List title="Tareas hechas" items={w?.tasksDone ?? []} empty="Ninguna tarea marcada como hecha esta semana." />
-        <List title="Hitos cumplidos" items={(w?.milestonesDone ?? []).map(m => m.goal ? `${m.title} · ${m.goal}` : m.title)} empty="Ningún hito cumplido esta semana." />
+        <List title="Pasos cumplidos" items={(w?.milestonesDone ?? []).map(m => m.goal ? `${m.title} · ${m.goal}` : m.title)} empty="Ningún paso cumplido esta semana." />
       </div>
 
       {/* Reflexión */}

@@ -1,20 +1,22 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import useSWR from "swr"
 import GoalMilestones from "@/components/goal-milestones"
 import { useGoals, useHabits } from "@/lib/swr-hooks"
 import {
   Plus, Pencil, Trash2, X, Check, CalendarDays,
   Flame, Target, Trophy, ImageIcon, LayoutGrid,
-  ChevronDown, Share2, GitBranch, Flag,
+  GitBranch, Flag, Star, Heart, Compass,
 } from "lucide-react"
-import { getCompletedMilestones } from "@/lib/milestones"
+import { getCompletedMilestones, getMilestones, type Milestone } from "@/lib/milestones"
 import {
   createGoal, updateGoal, deleteGoal,
-  attachHabit, detachHabit, getGoalProgress,
+  attachHabit, detachHabit, setFocusGoal,
   completeGoal, getCompletedGoals,
 } from "@/lib/api"
-import { Goal, Habit, GoalProgress } from "@/lib/types"
+import { getPillars } from "@/lib/prefs"
+import { Goal, Habit } from "@/lib/types"
 import { supabase } from "@/lib/supabase"
 import { semanticColor } from "@/lib/color"
 import dynamic from "next/dynamic"
@@ -39,65 +41,28 @@ function daysLeft(deadline: string) {
   return           { label: `${diff}d restantes`,              color: "text-zinc-400"  }
 }
 
-function getFlame(streak: number) {
-  if (streak >= 7) return { level: "high",   color: "text-amber-400", label: `🔥 ${streak}d` }
-  if (streak >= 3) return { level: "medium", color: "text-amber-400",  label: `🔥 ${streak}d` }
-  if (streak >= 1) return { level: "low",    color: "text-amber-600", label: `🔥 ${streak}d` }
-  return           { level: "none",  color: "text-zinc-600",   label: "" }
+// ── StepsProgress ─────────────────────────────────────────────────────────────
+
+/** Avance de la meta = pasos cumplidos sobre el total (comparte caché con GoalMilestones). */
+function useSteps(goalId: number) {
+  return useSWR<Milestone[]>(["milestones", goalId], () => getMilestones(goalId), { revalidateOnFocus: false }).data ?? []
 }
 
-function typeLabel(t: "action" | "mindset") {
-  return t === "action" ? "Acción" : "Mentalización"
-}
-function typeColor(t: "action" | "mindset") {
-  return t === "action" ? "text-amber-400 bg-amber-500/10" : "text-slate-400 bg-slate-500/10"
-}
-function horizonLabel(h: "short" | "long") {
-  return h === "short" ? "Corto plazo" : "Largo plazo"
-}
-
-// ── ProgressDisplay ───────────────────────────────────────────────────────────
-
-function ProgressDisplay({ progress }: { progress: GoalProgress }) {
-  if (progress.goal_type === "mindset") {
-    return (
-      <div className="space-y-1">
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] text-zinc-500">Presencia</span>
-          {progress.streak_best > 0 && (
-            <span className="flex items-center gap-1 text-[10px] text-zinc-600">
-              <Trophy size={9}/> mejor {progress.streak_best}d
-            </span>
-          )}
-        </div>
-        <p className="text-lg font-bold text-amber-400 leading-none">
-          {progress.streak_current}d
-          <span className="text-xs font-normal text-zinc-500 ml-1">racha actual</span>
-        </p>
-      </div>
-    )
-  }
-  const color = semanticColor(progress.pct)
+function StepsProgress({ steps }: { steps: Milestone[] }) {
+  if (steps.length === 0) return null
+  const done  = steps.filter(m => m.done_at).length
+  const pct   = Math.round(done / steps.length * 100)
+  const color = semanticColor(pct)
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] text-zinc-500">Progreso</span>
-        <div className="flex items-center gap-2">
-          {progress.streak_best > 0 && (
-            <span className="flex items-center gap-1 text-[10px] text-zinc-600">
-              <Trophy size={9}/> mejor {progress.streak_best}d
-            </span>
-          )}
-          <span className="text-xs font-semibold tabular-nums" style={{ color }}>{progress.pct}%</span>
-        </div>
+        <span className="text-[10px] text-zinc-500">Avance</span>
+        <span className="text-xs font-semibold tabular-nums" style={{ color }}>{done} de {steps.length} pasos</span>
       </div>
       <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
         <div className="h-full rounded-full transition-all duration-700"
-          style={{ width: `${progress.pct}%`, backgroundColor: color }}/>
+          style={{ width: `${pct}%`, backgroundColor: color }}/>
       </div>
-      <p className="text-[10px] text-zinc-600">
-        {progress.perfect_days} días perfectos de {progress.active_days} activos
-      </p>
     </div>
   )
 }
@@ -107,80 +72,82 @@ function ProgressDisplay({ progress }: { progress: GoalProgress }) {
 interface GoalDisplayProps {
   goal:       Goal
   habits:     Habit[]
-  progress:   GoalProgress | null
   onEdit:     () => void
   onDelete:   () => void
   onComplete: () => void
+  onFocus:    () => void
 }
 
-function GoalBody({ goal, habits, progress, onEdit, onDelete, onComplete }: GoalDisplayProps) {
-  const linked  = habits.filter(h => goal.habit_ids.includes(h.id))
-  const dl      = goal.deadline ? daysLeft(goal.deadline) : null
-  const streak  = progress ? (progress.goal_type === "mindset" ? progress.streak_current : progress.streak_current) : 0
-  const flame   = getFlame(streak)
+function GoalBody({ goal, habits, onEdit, onDelete, onComplete, onFocus }: GoalDisplayProps) {
+  const linked = habits.filter(h => goal.habit_ids.includes(h.id))
+  const dl     = goal.deadline ? daysLeft(goal.deadline) : null
+  const steps  = useSteps(goal.id)
+  const focus  = !!goal.is_focus
+  // Sin la migración todavía no existe "why": se muestra el compromiso viejo.
+  const why    = "why" in goal ? goal.why : goal.commitment
 
   return (
     <div className="space-y-2.5 min-w-0 flex-1">
       {/* Title + actions */}
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <Target size={15} className="text-amber-400 shrink-0"/>
-          <h3 className="font-semibold text-zinc-100 truncate text-sm">{goal.title}</h3>
+        <div className="flex items-start gap-2 min-w-0">
+          <Target size={15} className="text-amber-400 shrink-0 mt-0.5"/>
+          <div className="min-w-0">
+            {focus && <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-400">Meta foco</p>}
+            <h3 className="font-semibold text-zinc-100 text-sm leading-snug break-words">{goal.title}</h3>
+          </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          {flame.level !== "none" && (
-            <span className={`text-xs font-semibold ${flame.color}`}>{flame.label}</span>
+          {"is_focus" in goal && (
+            <button onClick={onFocus} title={focus ? "Quitar como meta foco" : "Marcar como meta foco"}
+              aria-pressed={focus} aria-label={focus ? "Quitar como meta foco" : "Marcar como meta foco"}
+              className={`p-1.5 rounded-lg transition-colors ${focus ? "text-amber-400 hover:bg-amber-500/10" : "text-zinc-500 hover:text-amber-400 hover:bg-amber-500/10"}`}>
+              <Star size={13} fill={focus ? "currentColor" : "none"}/>
+            </button>
           )}
           <button onClick={onComplete} title="Marcar como logro"
             className="p-1.5 rounded-lg text-zinc-500 hover:text-green-400 hover:bg-green-500/10 transition-colors">
             <Check size={13}/>
           </button>
-          <button onClick={onEdit}
+          <button onClick={onEdit} title="Editar"
             className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 transition-colors">
             <Pencil size={13}/>
           </button>
-          <button onClick={onDelete}
+          <button onClick={onDelete} title="Borrar"
             className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors">
             <Trash2 size={13}/>
           </button>
         </div>
       </div>
 
-      {/* Type + horizon badges */}
-      <div className="flex items-center gap-1.5 flex-wrap">
-        <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${typeColor(goal.goal_type)}`}>
-          {typeLabel(goal.goal_type)}
-        </span>
-        <span className="text-[10px] px-2 py-0.5 rounded-full font-medium text-zinc-500 bg-zinc-800">
-          {horizonLabel(goal.horizon)}
-        </span>
-      </div>
-
-      {goal.description && (
-        <p className="text-xs text-zinc-400 leading-snug break-words">{goal.description}</p>
-      )}
-
-      {goal.habit_ids.length > 0 && progress && (
-        <ProgressDisplay progress={progress}/>
-      )}
-
-      {goal.commitment && (
-        <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
-          <p className="text-[10px] text-amber-400 font-medium">Compromiso</p>
-          <p className="text-xs text-zinc-300 mt-0.5 break-words">{goal.commitment}</p>
-        </div>
-      )}
-
-      {goal.deadline && (
+      {goal.deadline ? (
         <div className="flex items-center gap-1.5">
           <CalendarDays size={11} className={dl?.color}/>
           <span className={`text-xs ${dl?.color}`}>
             {fmtDate(goal.deadline)} · {dl?.label}
           </span>
         </div>
+      ) : (
+        <button onClick={onEdit}
+          className="flex items-center gap-1.5 text-xs text-zinc-500 italic hover:text-amber-400 transition-colors">
+          <CalendarDays size={11}/> Sin fecha, es un deseo. ¿Para cuándo?
+        </button>
       )}
 
-      {linked.length > 0 ? (
+      {goal.description && (
+        <p className="text-xs text-zinc-400 leading-snug break-words">{goal.description}</p>
+      )}
+
+      <StepsProgress steps={steps}/>
+
+      {why && (
+        <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
+          <p className="text-[10px] text-amber-400 font-medium flex items-center gap-1"><Heart size={10}/> ¿Por qué la quiero?</p>
+          <p className="text-xs text-zinc-300 mt-0.5 break-words">{why}</p>
+        </div>
+      )}
+
+      {linked.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {linked.map(h => (
             <span key={h.id} className="flex items-center gap-1 px-2 py-1 bg-zinc-800 rounded-lg text-xs text-zinc-400">
@@ -189,68 +156,6 @@ function GoalBody({ goal, habits, progress, onEdit, onDelete, onComplete }: Goal
             </span>
           ))}
         </div>
-      ) : (
-        <p className="text-xs text-zinc-600 italic">Sin hábitos vinculados</p>
-      )}
-    </div>
-  )
-}
-
-// ── GoalListItem ──────────────────────────────────────────────────────────────
-
-function GoalListItem({ goal, habits, progress, onEdit, onDelete, onComplete }: GoalDisplayProps) {
-  const [expanded, setExpanded] = useState(false)
-  const streak  = progress ? progress.streak_current : 0
-  const flame   = getFlame(streak)
-  const pct     = progress?.goal_type === "action" ? progress.pct : 0
-  const color   = semanticColor(pct)
-  const isOverdue = goal.deadline ? daysLeft(goal.deadline).color === "text-red-400" : false
-
-  return (
-    <div className={`gc rounded-2xl overflow-hidden transition-all ${isOverdue ? "!border-red-500/30" : ""}`}>
-      <button onClick={() => setExpanded(e => !e)}
-        className="w-full flex items-center gap-3 px-4 py-3 text-left">
-        {goal.image_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={goal.image_url} alt={goal.title}
-            className="w-10 h-10 rounded-xl object-cover shrink-0"/>
-        ) : (
-          <div className="w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center shrink-0">
-            <Target size={16} className="text-amber-400"/>
-          </div>
-        )}
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-zinc-100 truncate">{goal.title}</p>
-          {progress?.goal_type === "action" && (
-            <div className="flex items-center gap-2 mt-1">
-              <div className="flex-1 h-1 bg-zinc-800 rounded-full overflow-hidden">
-                <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color }}/>
-              </div>
-              <span className="text-[10px] font-semibold tabular-nums shrink-0" style={{ color }}>{pct}%</span>
-            </div>
-          )}
-          {progress?.goal_type === "mindset" && (
-            <p className="text-[10px] text-amber-400 mt-0.5">🧘 {progress.streak_current}d presencia</p>
-          )}
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {flame.level !== "none" && (
-            <span className={`text-xs font-semibold ${flame.color}`}>{flame.label}</span>
-          )}
-          <ChevronDown size={14}
-            className={`text-zinc-600 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}/>
-        </div>
-      </button>
-      {expanded && (
-        <div className="border-t border-slate-700/30 p-4 flex items-start gap-4">
-          {goal.image_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={goal.image_url} alt={goal.title}
-              className="w-28 h-28 rounded-xl object-cover shrink-0"/>
-          )}
-          <GoalBody goal={goal} habits={habits} progress={progress}
-            onEdit={onEdit} onDelete={onDelete} onComplete={onComplete}/>
-        </div>
       )}
     </div>
   )
@@ -258,23 +163,23 @@ function GoalListItem({ goal, habits, progress, onEdit, onDelete, onComplete }: 
 
 // ── GoalCardItem ──────────────────────────────────────────────────────────────
 
-function GoalCardItem({ goal, habits, progress, onEdit, onDelete, onComplete }: GoalDisplayProps) {
+function GoalCardItem(props: GoalDisplayProps) {
+  const { goal } = props
   const isOverdue = goal.deadline ? daysLeft(goal.deadline).color === "text-red-400" : false
+  const border = goal.is_focus ? "!border-amber-400/60 ring-1 ring-amber-400/20" : isOverdue ? "!border-red-500/30" : ""
   return (
-    <div className={`gc rounded-2xl overflow-hidden transition-all ${isOverdue ? "!border-red-500/30" : ""}`}>
+    <div className={`gc rounded-2xl overflow-hidden transition-all ${border}`}>
       {goal.image_url ? (
         <div className="flex items-stretch">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={goal.image_url} alt={goal.title} className="w-32 object-cover shrink-0"/>
           <div className="flex-1 p-4 min-w-0">
-            <GoalBody goal={goal} habits={habits} progress={progress}
-              onEdit={onEdit} onDelete={onDelete} onComplete={onComplete}/>
+            <GoalBody {...props}/>
           </div>
         </div>
       ) : (
         <div className="p-4">
-          <GoalBody goal={goal} habits={habits} progress={progress}
-            onEdit={onEdit} onDelete={onDelete} onComplete={onComplete}/>
+          <GoalBody {...props}/>
         </div>
       )}
       <div className="px-4 pb-4">
@@ -284,25 +189,26 @@ function GoalCardItem({ goal, habits, progress, onEdit, onDelete, onComplete }: 
   )
 }
 
-// ── GoalItemWithProgress ──────────────────────────────────────────────────────
+// ── PurposeStrip ──────────────────────────────────────────────────────────────
 
-function GoalItemWithProgress({ goal, habits, onEdit, onDelete, onComplete }: {
-  goal:       Goal
-  habits:     Habit[]
-  onEdit:     () => void
-  onDelete:   () => void
-  onComplete: () => void
-}) {
-  const [progress, setProgress] = useState<GoalProgress | null>(null)
-
-  useEffect(() => {
-    if (goal.habit_ids.length > 0) {
-      getGoalProgress(goal.id).then(setProgress).catch(() => {})
-    }
-  }, [goal.id, goal.habit_ids.length])
-
-  const props: GoalDisplayProps = { goal, habits, progress, onEdit, onDelete, onComplete }
-  return <GoalCardItem {...props}/>
+/** "Mi propósito": los 5 pilares, solo como recordatorio (se editan en Ajustes). */
+function PurposeStrip() {
+  const { data: pillars = [] } = useSWR("pillars", getPillars, { revalidateOnFocus: false })
+  if (pillars.length === 0) return null
+  return (
+    <div className="rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] px-4 py-3">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+        <Compass size={11}/> Mi propósito
+      </p>
+      <ol className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+        {pillars.map((p, i) => (
+          <li key={i} className="text-xs text-zinc-300">
+            <span className="text-amber-400/80 font-semibold tabular-nums mr-1">{i + 1}.</span>{p}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
 }
 
 // ── ViewToggle ────────────────────────────────────────────────────────────────
@@ -341,7 +247,7 @@ function AchievementsTab({ onReopened }: { onReopened: () => void }) {
   if (goals.length === 0 && hitos.length === 0) return (
     <div className="text-center py-16 space-y-2">
       <Trophy size={36} className="text-zinc-700 mx-auto"/>
-      <p className="text-zinc-500 text-sm">Todavía no completaste ninguna meta ni hito.</p>
+      <p className="text-zinc-500 text-sm">Todavía no completaste ninguna meta ni paso.</p>
     </div>
   )
 
@@ -365,9 +271,6 @@ function AchievementsTab({ onReopened }: { onReopened: () => void }) {
                 Completada el {fmtDate(g.completed_at.slice(0, 10))}
               </p>
             )}
-            <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium mt-1 inline-block ${typeColor(g.goal_type)}`}>
-              {typeLabel(g.goal_type)}
-            </span>
           </div>
           <button
             onClick={() => {
@@ -383,7 +286,7 @@ function AchievementsTab({ onReopened }: { onReopened: () => void }) {
       ))}
       {hitos.length > 0 && (
         <>
-          <p className="text-xs font-semibold text-zinc-400 px-1 pt-2">Hitos cumplidos</p>
+          <p className="text-xs font-semibold text-zinc-400 px-1 pt-2">Pasos cumplidos</p>
           {hitos.map(h => (
             <div key={h.id} className="gc p-3.5 flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-green-500/15 text-green-500 grid place-items-center shrink-0"><Flag size={16}/></div>
@@ -409,11 +312,9 @@ function GoalModal({ initial, habits, onSave, onClose }: {
 }) {
   const [title,       setTitle]       = useState(initial?.title       ?? "")
   const [description, setDesc]        = useState(initial?.description ?? "")
-  const [commitment,  setCommitment]  = useState(initial?.commitment  ?? "")
+  const [why,         setWhy]         = useState(initial?.why ?? initial?.commitment ?? "")
   const [deadline,    setDeadline]    = useState(initial?.deadline    ?? "")
   const [imageUrl,    setImageUrl]    = useState<string | null>(initial?.image_url ?? null)
-  const [goalType,    setGoalType]    = useState<"action" | "mindset">(initial?.goal_type ?? "action")
-  const [horizon,     setHorizon]     = useState<"short" | "long">(initial?.horizon ?? "long")
   const [uploading,   setUploading]   = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [selected,    setSelected]    = useState<string[]>(initial?.habit_ids ?? [])
@@ -450,11 +351,9 @@ function GoalModal({ initial, habits, onSave, onClose }: {
       await onSave({
         title:       title.trim(),
         description: description.trim() || null,
-        commitment:  commitment.trim()  || null,
+        why:         why.trim()         || null,
         deadline:    deadline           || null,
         image_url:   imageUrl,
-        goal_type:   goalType,
-        horizon,
       }, selected)
       onClose()
     } finally { setSaving(false) }
@@ -469,37 +368,21 @@ function GoalModal({ initial, habits, onSave, onClose }: {
         </div>
 
         <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
-          {/* Tipo */}
           <div className="space-y-1">
-            <label className="text-xs text-zinc-400">Tipo</label>
-            <div className="flex gap-2">
-              {(["action", "mindset"] as const).map(t => (
-                <button key={t} onClick={() => setGoalType(t)}
-                  className={`flex-1 py-2 rounded-xl text-xs font-medium border transition-all
-                    ${goalType === t
-                      ? t === "action" ? "bg-amber-500/15 border-amber-500/40 text-amber-400"
-                                       : "bg-slate-500/15 border-slate-500/40 text-slate-300"
-                      : "bg-zinc-800 border-zinc-700 text-zinc-500"}`}>
-                  {typeLabel(t)}
-                </button>
-              ))}
-            </div>
+            <label htmlFor="goal-title" className="text-xs text-zinc-400">Escribí tu meta *</label>
+            <textarea id="goal-title" value={title} onChange={e => setTitle(e.target.value)} autoFocus
+              placeholder="Yo…" rows={2}
+              className="w-full bg-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-amber-400/50 resize-none"/>
+            <p className="text-[11px] text-zinc-500 leading-snug">
+              Empezá con Yo, en presente y en positivo, con fecha. Ej.: Peso 77 kg antes del 30 de junio de 2027.
+            </p>
           </div>
 
-          {/* Horizonte */}
           <div className="space-y-1">
-            <label className="text-xs text-zinc-400">Horizonte</label>
-            <div className="flex gap-2">
-              {(["short", "long"] as const).map(h => (
-                <button key={h} onClick={() => setHorizon(h)}
-                  className={`flex-1 py-2 rounded-xl text-xs font-medium border transition-all
-                    ${horizon === h
-                      ? "bg-cyan-500/10 border-cyan-500/30 text-cyan-400"
-                      : "bg-zinc-800 border-zinc-700 text-zinc-500"}`}>
-                  {horizonLabel(h)}
-                </button>
-              ))}
-            </div>
+            <label className="text-xs text-zinc-400 flex items-center gap-1">
+              <CalendarDays size={11}/> Fecha límite
+            </label>
+            <DateInput value={deadline || null} onChange={v => setDeadline(v ?? "")} placeholder="Sin fecha límite"/>
           </div>
 
           {/* Image */}
@@ -534,12 +417,6 @@ function GoalModal({ initial, habits, onSave, onClose }: {
             {uploadError && <p className="text-[10px] text-red-400 mt-1">{uploadError}</p>}
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs text-zinc-400">Título *</label>
-            <input value={title} onChange={e => setTitle(e.target.value)}
-              placeholder="Ej. Correr 5km sin parar"
-              className="w-full bg-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-amber-400/50"/>
-          </div>
 
           <div className="space-y-1">
             <label className="text-xs text-zinc-400">Descripción</label>
@@ -549,18 +426,12 @@ function GoalModal({ initial, habits, onSave, onClose }: {
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs text-zinc-400">Compromiso</label>
-            <input value={commitment} onChange={e => setCommitment(e.target.value)}
-              placeholder="¿Qué entregas si no lo logras?"
+            <label className="text-xs text-zinc-400">¿Por qué la quiero? (opcional)</label>
+            <input value={why} onChange={e => setWhy(e.target.value)}
+              placeholder="Lo que me mueve a lograrla"
               className="w-full bg-zinc-800 rounded-xl px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-amber-400/50"/>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs text-zinc-400 flex items-center gap-1">
-              <CalendarDays size={11}/> Fecha límite
-            </label>
-            <DateInput value={deadline || null} onChange={v => setDeadline(v ?? "")} placeholder="Sin fecha límite"/>
-          </div>
 
           {habits.length > 0 && (
             <div className="space-y-2">
@@ -630,12 +501,25 @@ export default function GoalsPage() {
     await mutate()
   }
 
-  // Sort: short first, then long
-  const shortGoals = goals.filter(g => g.horizon === "short")
-  const longGoals  = goals.filter(g => g.horizon === "long")
-  const sortedGoals = [...shortGoals, ...longGoals]
+  async function handleFocus(goal: Goal) {
+    const turnOn = !goal.is_focus
+    mutate(goals.map(g => ({ ...g, is_focus: turnOn ? g.id === goal.id : false })), false)
+    try { await setFocusGoal(turnOn ? goal.id : null) } finally { await mutate() }
+  }
 
-  const showSeparator = shortGoals.length > 0 && longGoals.length > 0
+  // Orden: la meta foco primero, después por fecha límite (más cercana primero), sin fecha al final.
+  const sortedGoals = [...goals].sort((a, b) =>
+    Number(!!b.is_focus) - Number(!!a.is_focus)
+    || (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999")
+    || a.created_at.localeCompare(b.created_at))
+
+  const itemProps = (goal: Goal) => ({
+    goal, habits,
+    onEdit:     () => { setEditing(goal); setShowModal(true) },
+    onDelete:   () => handleDelete(goal.id),
+    onComplete: () => handleComplete(goal.id),
+    onFocus:    () => handleFocus(goal),
+  })
 
   return (
     <div className="min-h-screen bg-zinc-950 pb-10">
@@ -645,7 +529,7 @@ export default function GoalsPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-lg md:text-[28px] font-bold tracking-tight text-zinc-100 leading-tight">Metas</h1>
-            <p className="text-xs text-zinc-500">Objetivos vinculados a tus hábitos</p>
+            <p className="text-xs text-zinc-500">Escritas, con fecha y con pasos</p>
           </div>
           <div className="flex items-center gap-2">
             {tab === "active" && <ViewToggle view={view} onChange={setView}/>}
@@ -671,6 +555,7 @@ export default function GoalsPage() {
       </div>
 
       <div className="p-4 md:px-8 md:py-6 space-y-3">
+        {tab === "active" && <PurposeStrip/>}
         {tab === "achievements" ? (
           <AchievementsTab onReopened={() => { mutate(); setTab("active") }}/>
         ) : loading ? (
@@ -698,49 +583,18 @@ export default function GoalsPage() {
             {/* Celular: metas en carrusel (deslizar de costado) */}
             <div className="md:hidden -mx-4">
               <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory px-4 pb-2 [scrollbar-width:none]">
-                {[...shortGoals, ...longGoals].map(goal => (
+                {sortedGoals.map(goal => (
                   <div key={goal.id} className="snap-center shrink-0 w-[86vw] max-w-[420px]">
-                    <GoalItemWithProgress
-                      goal={goal} habits={habits}
-                      onEdit={() => { setEditing(goal); setShowModal(true) }}
-                      onDelete={() => handleDelete(goal.id)}
-                      onComplete={() => handleComplete(goal.id)}
-                    />
+                    <GoalCardItem {...itemProps(goal)}/>
                   </div>
                 ))}
               </div>
-              {shortGoals.length + longGoals.length > 1 && (
-                <p className="text-center text-xs text-zinc-500 mt-1">Deslizá para ver tus {shortGoals.length + longGoals.length} metas</p>
+              {sortedGoals.length > 1 && (
+                <p className="text-center text-xs text-zinc-500 mt-1">Deslizá para ver tus {sortedGoals.length} metas</p>
               )}
             </div>
             <div className="hidden md:block space-y-3">
-            {shortGoals.length > 0 && (
-              <>
-                <p className="text-[10px] uppercase tracking-widest text-zinc-600 px-1">Corto plazo</p>
-                {shortGoals.map(goal => (
-                  <GoalItemWithProgress
-                    key={goal.id} goal={goal} habits={habits}
-                    onEdit={() => { setEditing(goal); setShowModal(true) }}
-                    onDelete={() => handleDelete(goal.id)}
-                    onComplete={() => handleComplete(goal.id)}
-                  />
-                ))}
-              </>
-            )}
-            {showSeparator && <div className="border-t border-slate-700/20 my-1"/>}
-            {longGoals.length > 0 && (
-              <>
-                <p className="text-[10px] uppercase tracking-widest text-zinc-600 px-1">Largo plazo</p>
-                {longGoals.map(goal => (
-                  <GoalItemWithProgress
-                    key={goal.id} goal={goal} habits={habits}
-                    onEdit={() => { setEditing(goal); setShowModal(true) }}
-                    onDelete={() => handleDelete(goal.id)}
-                    onComplete={() => handleComplete(goal.id)}
-                  />
-                ))}
-              </>
-            )}
+              {sortedGoals.map(goal => <GoalCardItem key={goal.id} {...itemProps(goal)}/>)}
             </div>
           </>
         )}
