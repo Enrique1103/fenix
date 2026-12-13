@@ -7,6 +7,7 @@ import { useGoals } from "@/lib/swr-hooks"
 import {
   Plus, Pencil, Trash2, X, Check, CalendarDays,
   Trophy, ImageIcon, Star, Compass,
+  Flame,
 } from "lucide-react"
 import { createGoal, updateGoal, deleteGoal, setFocusGoal, completeGoal, getCompletedGoals } from "@/lib/api"
 import { getPillars, savePillars } from "@/lib/prefs"
@@ -144,12 +145,15 @@ function WhyToggle({ why }: { why: string | null }) {
   return (
     <div className="space-y-1.5">
       <button onClick={() => setOpen(o => !o)} aria-expanded={open}
-        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors
-          ${open ? "border-rose-400/50 bg-rose-400/10 text-rose-500" : "border-[var(--card-line)] text-zinc-400 hover:text-rose-500 hover:border-rose-400/50"}`}>
-        <span aria-hidden>❤</span> Por qué ({reasons.length})
+        className={`group inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors
+          ${open ? "border-amber-400/60 bg-amber-400/10 text-amber-500" : "border-[var(--card-line)] text-zinc-400 hover:text-amber-500 hover:border-amber-400/50"}`}>
+        <Flame size={13} aria-hidden
+          className={open ? "why-flame-on text-amber-500" : "text-zinc-500 group-hover:text-amber-500 transition-colors"}
+          fill={open ? "currentColor" : "none"}/>
+        Por qué ({reasons.length})
       </button>
       {open && (
-        <ul className="list-disc pl-5 space-y-0.5 text-sm leading-6 text-zinc-300 marker:text-rose-400">
+        <ul className="list-disc pl-5 space-y-0.5 text-sm leading-6 text-zinc-300 marker:text-amber-400">
           {reasons.map((r, i) => <li key={i} className="break-words">{r}</li>)}
         </ul>
       )}
