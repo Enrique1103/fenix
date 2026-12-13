@@ -11,7 +11,11 @@ export interface Milestone {
   ord?: number | null
   done_at: string | null
   created_at: string
+  /** Enlaces (Drive, etc.). Falta si no se corrió la migración de enlaces. */
+  links?: StepLink[] | null
 }
+
+export interface StepLink { url: string; label: string }
 
 export interface StepNode extends Milestone { children: StepNode[] }
 
@@ -62,6 +66,28 @@ export async function createMilestone(goalId: number, title: string, parentId: n
 
 export async function renameMilestone(id: number, title: string): Promise<void> {
   check(await supabase.from("milestones").update({ title }).eq("id", id))
+}
+
+export async function setMilestoneLinks(id: number, links: StepLink[]): Promise<void> {
+  check(await supabase.from("milestones").update({ links }).eq("id", id))
+}
+
+/** Arregla lo que pega el usuario: agrega https:// si falta. Null si no parece un enlace. */
+export function normalizeUrl(raw: string): string | null {
+  let u = raw.trim()
+  if (!u) return null
+  if (!/^https?:\/\//i.test(u)) u = "https://" + u
+  try { const x = new URL(u); return x.hostname.includes(".") ? x.toString() : null } catch { return null }
+}
+
+/** Nombre corto si el usuario no puso uno: "Drive", "Docs" o el dominio. */
+export function defaultLabel(url: string): string {
+  try {
+    const h = new URL(url).hostname.replace(/^www\./, "")
+    if (h === "drive.google.com") return "Drive"
+    if (h === "docs.google.com") return "Docs"
+    return h
+  } catch { return "Enlace" }
 }
 
 export async function setMilestoneDone(id: number, done: boolean): Promise<void> {
