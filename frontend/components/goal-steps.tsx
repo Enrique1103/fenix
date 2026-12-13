@@ -49,7 +49,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
 
   async function run(fn: () => Promise<unknown>) {
     try { await fn(); setMsg("") }
-    catch { setMsg(treeReady ? "No se pudo guardar. Probá de nuevo." : "Para usar subpasos y arrastrar, corré la migración de pasos en Supabase.") }
+    catch (e) { setMsg(e instanceof Error && e.message === "No se borró el paso" ? "No se pudo borrar el paso. Avisame y lo reviso." : treeReady ? "No se pudo guardar. Probá de nuevo." : "Para usar subpasos y arrastrar, corré la migración de pasos en Supabase.") }
     await mutate()
   }
 
@@ -267,6 +267,20 @@ function AddSub({ m, s }: { m: Milestone; s: Shared }) {
   )
 }
 
+function DeleteBtn({ m, s }: { m: Milestone; s: Shared }) {
+  return (
+    <button aria-label={`Borrar ${m.title}`} title="Borrar paso"
+      onClick={() => {
+        const n = subtreeIds(s.rows, m.id).size - 1
+        if (n > 0 && !window.confirm(`Este paso tiene ${n} ${n === 1 ? "subpaso" : "subpasos"}. ¿Borrar todo?`)) return
+        s.remove(m.id)
+      }}
+      className="shrink-0 p-1 rounded-md text-zinc-500 hover:text-red-400 hover:bg-red-500/10">
+      <Trash2 size={13}/>
+    </button>
+  )
+}
+
 function AddInput({ onAdd, onCancel, className = "" }: { onAdd: (t: string) => void; onCancel: () => void; className?: string }) {
   const [t, setT] = useState("")
   return (
@@ -343,7 +357,9 @@ function ListNode({ node, depth, ...s }: { node: StepNode; depth: number } & Sha
         <CheckBox done={!!node.done_at} onClick={() => s.toggle(node)} label={node.done_at ? `Desmarcar ${node.title}` : `Marcar ${node.title} como hecho`}/>
         {editing ? <EditBox node={node} s={s}/> : <>
           <Title m={node} s={s} className="flex-1"/>
-          <span className="md:opacity-0 md:group-hover:opacity-100 transition-opacity"><AddSub m={node} s={s}/></span>
+          <span className="flex items-center md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+            <AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/>
+          </span>
         </>}
       </div>
       {(node.children.length > 0 || s.adding?.parentId === node.id) && (
@@ -378,6 +394,9 @@ function OrgNode({ node, ...s }: { node: StepNode } & Shared) {
               ${done ? "line-through text-zinc-500" : "text-zinc-100"}`}>
             {node.title}
           </button>
+          <span className="absolute -top-2.5 -right-2.5 flex items-center rounded-lg border border-[var(--card-line)] bg-[var(--card)] shadow-sm opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+            <AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/>
+          </span>
         </>}
       </div>
       {(node.children.length > 0 || s.adding?.parentId === node.id) && (
