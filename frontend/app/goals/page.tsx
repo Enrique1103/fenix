@@ -544,7 +544,7 @@ function GoalModal({ initial, preset, onSave, onClose }: {
                   <div key={c.id} className="flex items-center gap-1.5">
                     <span aria-hidden className="text-sm">🚩</span>
                     <input value={c.text} onChange={e => editCp(c.id, { text: e.target.value })} aria-label={`Hito ${i + 1}`}
-                      placeholder="Ej.: 20 videos" className={`${field} !py-2 flex-1 min-w-0`}/>
+                      placeholder="Ej.: Mitad del camino cumplida" className={`${field} !py-2 flex-1 min-w-0`}/>
                     <input type="date" value={c.date ?? ""} onChange={e => editCp(c.id, { date: e.target.value || null })}
                       aria-label={`Fecha del hito ${i + 1}`}
                       className={`${field} !py-2 !w-[9.5rem] shrink-0`}/>
