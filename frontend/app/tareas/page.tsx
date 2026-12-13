@@ -3,6 +3,7 @@
 import { useState } from "react"
 import useSWR from "swr"
 import { Check, Star, Trash2, Plus } from "lucide-react"
+import EmptyState from "@/components/empty-state"
 import { getTasks, createTask, updateTask, deleteTask, type Task } from "@/lib/tasks"
 
 // Importantes (⭐) arriba, después el resto; las hechas al final.
@@ -90,7 +91,11 @@ export default function TareasPage() {
       {error && <p className="text-sm text-red-400">No se pudieron cargar las tareas. ¿Corriste la migración de tareas en Supabase?</p>}
       {isLoading && <p className="text-sm text-zinc-500">Cargando…</p>}
       {!isLoading && !error && tasks.length === 0 && (
-        <p className="text-sm text-zinc-500">Todavía no hay tareas. Escribe una arriba; la ⭐ la marca como importante.</p>
+        <EmptyState title="Sin tareas pendientes"
+          text="Anota lo que tienes que hacer y marca con ⭐ lo importante."
+          action="Crear primera tarea" onAction={() => document.getElementById("new-task")?.focus()}
+          suggestions={["Pagar las cuentas", "Hacer las compras", "Responder correos", "Ordenar el escritorio"]}
+          onSuggest={t => run(() => createTask(t, false))}/>
       )}
 
       {pending.length > 0 && <ul className="rounded-xl bg-zinc-800/60 border border-zinc-700">{pending.map(row)}</ul>}

@@ -6,7 +6,7 @@ import GoalSteps, { useSteps } from "@/components/goal-steps"
 import { useGoals } from "@/lib/swr-hooks"
 import {
   Plus, Pencil, Trash2, X, Check, CalendarDays,
-  Target, Trophy, ImageIcon, Star, Compass,
+  Trophy, ImageIcon, Star, Compass,
 } from "lucide-react"
 import { createGoal, updateGoal, deleteGoal, setFocusGoal, completeGoal, getCompletedGoals } from "@/lib/api"
 import { getPillars, savePillars } from "@/lib/prefs"
@@ -14,6 +14,7 @@ import { Goal } from "@/lib/types"
 import { supabase } from "@/lib/supabase"
 import { DateInput } from "@/components/date-input"
 import TracyTip from "@/components/tracy-tip"
+import EmptyState from "@/components/empty-state"
 
 type TabMode = "active" | "achievements"
 
@@ -313,12 +314,13 @@ function AchievementsTab({ onReopened }: { onReopened: () => void }) {
 
 // ── GoalModal (solo 3 campos) ─────────────────────────────────────────────────
 
-function GoalModal({ initial, onSave, onClose }: {
+function GoalModal({ initial, preset, onSave, onClose }: {
   initial?: Goal
+  preset?:  string
   onSave:   (data: { title: string; deadline: string | null; why: string | null }) => Promise<void>
   onClose:  () => void
 }) {
-  const [title,    setTitle]    = useState(initial?.title ?? "")
+  const [title,    setTitle]    = useState(initial?.title ?? preset ?? "")
   const [deadline, setDeadline] = useState(initial?.deadline ?? "")
   const [why,      setWhy]      = useState(initial?.why ?? initial?.commitment ?? "")
   const [saving,   setSaving]   = useState(false)
@@ -417,6 +419,7 @@ export default function GoalsPage() {
   const { data: goals = [], isLoading: loading, mutate } = useGoals()
   const [tab,        setTab]        = useState<TabMode>("active")
   const [showModal,  setShowModal]  = useState(false)
+  const [preset,     setPreset]     = useState<string>()
   const [editing,    setEditing]    = useState<Goal | undefined>(undefined)
   const [completing, setCompleting] = useState<Goal | null>(null)
 
@@ -449,7 +452,7 @@ export default function GoalsPage() {
     || (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999")
     || a.created_at.localeCompare(b.created_at))
 
-  const newGoal = () => { setEditing(undefined); setShowModal(true) }
+  const newGoal = () => { setEditing(undefined); setPreset(undefined); setShowModal(true) }
 
   return (
     <div className="min-h-screen bg-zinc-950 pb-10">
@@ -487,14 +490,11 @@ export default function GoalsPage() {
             {[1, 2].map(i => <div key={i} className="h-40 bg-zinc-900 rounded-2xl animate-pulse"/>)}
           </div>
         ) : goals.length === 0 ? (
-          <div className="text-center py-16 space-y-3">
-            <Target size={36} className="text-zinc-700 mx-auto"/>
-            <p className="text-zinc-500 text-sm">Sin metas todavía</p>
-            <button onClick={newGoal}
-              className="px-4 py-2 rounded-xl border border-dashed border-zinc-700 text-zinc-500 text-sm hover:border-amber-400/50 hover:text-amber-400 transition-colors">
-              Escribir mi primera meta
-            </button>
-          </div>
+          <EmptyState title="Sin metas todavía"
+            text="Escribe lo que quieres lograr, ponle fecha y divídelo en pasos."
+            action="Escribir mi primera meta" onAction={newGoal}
+            suggestions={["Peso 77 kg y estoy en forma", "Hablo inglés con fluidez", "Ahorro 5.000 USD", "Me recibo de ingeniero"]}
+            onSuggest={t => { setEditing(undefined); setPreset(t); setShowModal(true) }}/>
         ) : (
           sortedGoals.map(goal => (
             <GoalCard key={goal.id} goal={goal}
@@ -509,7 +509,7 @@ export default function GoalsPage() {
       </div>
 
       {showModal && (
-        <GoalModal initial={editing} onSave={handleSave}
+        <GoalModal initial={editing} preset={preset} onSave={handleSave}
           onClose={() => { setShowModal(false); setEditing(undefined) }}/>
       )}
       {completing && (
