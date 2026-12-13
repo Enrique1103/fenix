@@ -205,7 +205,7 @@ select option { background-color: var(--g-900); color: var(--g-100); }
 .org-tree { --org-line: var(--g-600); }
 .org-tree ul { display: flex; justify-content: center; position: relative; padding-top: 18px; margin: 0; }
 .org-tree > ul { padding-top: 0; }
-.org-tree li { list-style: none; position: relative; padding: 18px 6px 0; display: flex; flex-direction: column; align-items: center; }
+.org-tree li { list-style: none; position: relative; padding: 18px 8px 0; display: flex; flex-direction: column; align-items: center; }
 .org-tree li::before, .org-tree li::after {
   content: ""; position: absolute; top: 0; right: 50%; width: 50%; height: 18px;
   border-top: 1.5px solid var(--org-line);
