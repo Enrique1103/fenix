@@ -8,6 +8,7 @@ import { isoDate, setMood } from "@/lib/api"
 import { getDay, setEntry, getMood, getLiveStreak, flameFor, dayComplete, dayCounts, getHabitMeta, scheduledOn, scheduleOn, setKey, setSchedule, type DayEntry } from "@/lib/today"
 import type { HabitState } from "@/lib/types"
 import HoyGoals from "@/components/hoy-goals"
+import { useRouter } from "next/navigation"
 
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
@@ -28,6 +29,11 @@ const TIER_FROM: Record<string, number> = { chispa: 1, llama: 7, fuego: 30, feni
 function addDays(d: Date, n: number) { const r = new Date(d); r.setDate(r.getDate() + n); return r }
 
 export default function HoyPage() {
+  // Hoy es la pantalla del celular: en la laptop se marca desde Hábitos.
+  const router = useRouter()
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 768px)").matches) router.replace("/")
+  }, [router])
   const todayDate = useMemo(() => { const t = new Date(); t.setHours(0, 0, 0, 0); return t }, [])
   const [date, setDate] = useState(todayDate)
   const key = isoDate(date)
