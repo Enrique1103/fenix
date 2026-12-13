@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import useSWR from "swr"
-import { Check, GripVertical, Plus, Trash2, X, Network, List as ListIcon, ArrowLeft, ArrowRight, MoreHorizontal, CornerDownRight } from "lucide-react"
+import { Check, GripVertical, Plus, Trash2, X, Network, List as ListIcon, MoreHorizontal, CornerDownRight } from "lucide-react"
 import TracyTip from "@/components/tracy-tip"
 import {
   getMilestones, createMilestone, renameMilestone, setMilestoneDone, deleteMilestone,
@@ -13,11 +13,19 @@ import {
 // Árbol de pasos de una meta. Dos vistas con los mismos datos, casillas y botones:
 // lista con sangría y organigrama (la meta arriba, los pasos debajo).
 // Reordenar y anidar van separados:
-// - Arrastrar solo cambia el orden entre pasos del mismo nivel (línea naranja donde cae).
-// - → hace al paso subpaso del de arriba, ← lo sube un nivel (Tab / Shift+Tab).
-// - "Mover debajo de…" lo lleva, con sus subpasos, a cualquier otro paso o a la meta.
+// - Lista: al arrastrar, la altura elige el lugar y correr el mouse a la derecha / izquierda
+//   elige el nivel (como en Notion). La línea naranja muestra dónde y a qué nivel cae.
+// - Organigrama: arrastrar solo cambia el orden entre pasos del mismo nivel.
+// - Tab / Shift+Tab lo hacen subpaso del de arriba / lo suben un nivel.
+// - "Mover debajo de…" (menú ⋯) lo lleva, con sus subpasos, a cualquier otro paso o a la meta.
 
-type Drop = { targetId: number; mode: "before" | "after" }
+type Drop = {
+  targetId: number | null
+  mode: DropMode
+  /** Línea de la lista: posición relativa al contenedor y texto del nivel. */
+  line?: { top: number; left: number }
+  label?: string
+}
 type AddAt = { parentId: number | null } | null
 
 const GREEN = "#1f7f6d"
@@ -43,6 +51,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
   const [moving, setMoving]   = useState<number | null>(null)
   const dropRef = useRef<Drop | null>(null)
   const orgRef  = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   // Al abrir el organigrama, centrarlo en la meta (en el celular queda más ancho que la pantalla).
   useEffect(() => {
     const el = orgRef.current
@@ -152,21 +161,48 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
     if (tgt.closest("[data-grip]")) e.preventDefault()
     const parent = m.parent_id ?? null
     const byId = new Map(rows.map(r => [r.id, r]))
+    const own = subtreeIds(rows, m.id)
+    const axis = (e.currentTarget as HTMLElement).closest<HTMLElement>("[data-step-drop]")?.dataset.axis ?? "y"
+    const startDepth = (() => { let d = 0, p = m.parent_id; while (p != null) { d++; p = byId.get(p)?.parent_id } return d })()
     const sx = e.clientX, sy = e.clientY
     let started = false
 
-    const move = (ev: PointerEvent) => {
-      if (!started) {
-        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return
-        started = true
-        document.body.style.userSelect = "none"
+    // Lista: lugar por altura, nivel por desplazamiento horizontal.
+    const listDrop = (ev: PointerEvent): Drop | null => {
+      const box = listRef.current
+      if (!box) return null
+      const flat = [...box.querySelectorAll<HTMLElement>("[data-step-drop][data-axis=y]")]
+        .filter(el => el.offsetParent !== null && !own.has(Number(el.dataset.stepDrop)))
+        .map(el => ({ id: Number(el.dataset.stepDrop), depth: Number(el.dataset.depth), r: el.getBoundingClientRect() }))
+      let i = flat.findIndex(f => ev.clientY < f.r.top + f.r.height / 2)
+      if (i === -1) i = flat.length
+      const above = flat[i - 1], below = flat[i]
+      const maxD = above ? above.depth + 1 : 0
+      const minD = Math.min(below ? below.depth : 0, maxD)
+      const depth = Math.max(minD, Math.min(maxD, startDepth + Math.round((ev.clientX - sx) / 28)))
+      let d: Drop
+      if (below && below.depth === depth) d = { targetId: below.id, mode: "before" }
+      else {
+        let j = i - 1
+        while (j >= 0 && flat[j].depth > depth) j--
+        if (j < 0) d = { targetId: null, mode: "inside" }
+        else d = flat[j].depth === depth ? { targetId: flat[j].id, mode: "after" } : { targetId: flat[j].id, mode: "inside" }
       }
-      setDrag({ id: m.id, title: m.title, x: ev.clientX, y: ev.clientY })
-      let d: Drop | null = null
+      const parentId = d.mode === "inside" ? d.targetId : (byId.get(d.targetId!)?.parent_id ?? null)
+      const b = box.getBoundingClientRect()
+      const y = below ? below.r.top : above ? above.r.bottom : b.top
+      return {
+        ...d,
+        line: { top: y - b.top - 1, left: depth * 22 + 22 },
+        label: parentId == null ? "Primer nivel" : `Dentro de: ${byId.get(parentId)?.title ?? ""}`,
+      }
+    }
+
+    // Organigrama: solo orden entre pasos del mismo nivel.
+    const orgDrop = (ev: PointerEvent): Drop | null => {
       for (const hit of document.elementsFromPoint(ev.clientX, ev.clientY)) {
         const t = (hit as HTMLElement).closest?.("[data-step-drop]") as HTMLElement | null
         if (!t || t.dataset.goal !== String(goalId)) continue
-        // Subir desde el paso de abajo del mouse hasta el que está en el mismo nivel que el arrastrado.
         let id: number | null = Number(t.dataset.stepDrop)
         let deeper = false
         while (id != null) {
@@ -176,12 +212,22 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
           id = r.parent_id ?? null
           deeper = true
         }
-        if (id == null || id === m.id) break
+        if (id == null || id === m.id) return null
         const r = t.getBoundingClientRect()
-        const f = t.dataset.axis === "x" ? (ev.clientX - r.left) / r.width : (ev.clientY - r.top) / r.height
-        d = { targetId: id, mode: deeper || f >= 0.5 ? "after" : "before" }
-        break
+        const f = (ev.clientX - r.left) / r.width
+        return { targetId: id, mode: deeper || f >= 0.5 ? "after" : "before" }
       }
+      return null
+    }
+
+    const move = (ev: PointerEvent) => {
+      if (!started) {
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return
+        started = true
+        document.body.style.userSelect = "none"
+      }
+      setDrag({ id: m.id, title: m.title, x: ev.clientX, y: ev.clientY })
+      const d = axis === "x" ? orgDrop(ev) : listDrop(ev)
       dropRef.current = d
       setDrop(d)
     }
@@ -205,7 +251,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
     window.addEventListener("pointercancel", up)
   }
 
-  const dropOn = (id: number) => drop?.targetId === id ? drop.mode : null
+  const dropOn = (id: number) => !drop?.line && drop?.targetId === id && drop.mode !== "inside" ? drop.mode : null
 
   if (error) return <p className="text-xs text-zinc-500">No se pudieron cargar los pasos.</p>
 
@@ -228,7 +274,11 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
       <TracyTip text="Anota todo lo que necesitas hacer, sin orden. Después ordénalo: arrastra cada paso debajo del paso del que depende. Haz algo hoy, aunque sea pequeño, y algo cada día."/>
 
       {/* Lista con sangría: siempre en el celular; en laptop cuando se eligió "lista" */}
-      <div className={view === "org" ? "md:hidden" : ""}>
+      <div ref={listRef} className={`relative ${view === "org" ? "md:hidden" : ""}`}>
+        {drop?.line && (
+          <span aria-hidden style={{ top: drop.line.top, left: drop.line.left }}
+            className="pointer-events-none absolute right-0 z-10 h-[2px] rounded-full bg-[#ef9f27] before:absolute before:-left-1 before:-top-[3px] before:w-2 before:h-2 before:rounded-full before:bg-[#ef9f27]"/>
+        )}
         <ul className="space-y-0.5">
           {tree.map(n => <ListNode key={n.id} node={n} depth={0} {...shared}/>)}
         </ul>
@@ -275,7 +325,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
           style={{ left: drag.x + 12, top: drag.y + 8 }}>
           {drag.title}
           <span className="block text-[10px] text-amber-400">
-            {!drop ? "Suéltalo entre pasos del mismo nivel" : drop.mode === "before" ? "Va antes" : "Va después"}
+            {!drop ? "Suéltalo entre pasos del mismo nivel" : drop.label ?? (drop.mode === "before" ? "Va antes" : "Va después")}
           </span>
         </div>
       )}
@@ -397,7 +447,7 @@ function CheckBox({ done, onClick, label, small = false }: { done: boolean; onCl
 
 function Grip({ m, s, small = false }: { m: Milestone; s: Shared; small?: boolean }) {
   return (
-    <button data-grip onPointerDown={e => { e.stopPropagation(); s.startDrag(e, m) }} aria-label={`Arrastrar ${m.title}`} title="Arrastrar para cambiar el orden"
+    <button data-grip onPointerDown={e => { e.stopPropagation(); s.startDrag(e, m) }} aria-label={`Arrastrar ${m.title}`} title="Arrastra arriba o abajo para ordenar; a la derecha para hacerlo subpaso"
       className={`shrink-0 ${small ? "mt-0.5 -ml-0.5" : "p-0.5 -ml-1"} text-zinc-500 hover:text-zinc-300 cursor-grab active:cursor-grabbing touch-none`}>
       <GripVertical size={small ? 13 : 14}/>
     </button>
@@ -430,19 +480,6 @@ function DeleteBtn({ m, s }: { m: Milestone; s: Shared }) {
       <Trash2 size={13}/>
     </button>
   )
-}
-
-function ShiftBtns({ m, s }: { m: Milestone; s: Shared }) {
-  const canIn = s.canIndent(m.id), canOut = s.canOutdent(m.id)
-  const cls = (ok: boolean) => `shrink-0 p-1 rounded-md ${ok ? "text-zinc-500 hover:text-amber-400 hover:bg-amber-500/10" : "text-zinc-500 opacity-30 cursor-not-allowed"}`
-  return <>
-    <button disabled={!canOut} onClick={() => s.shift(m.id, -1)} title="Subir un nivel" aria-label={`Subir un nivel ${m.title}`} className={cls(canOut)}>
-      <ArrowLeft size={13}/>
-    </button>
-    <button disabled={!canIn} onClick={() => s.shift(m.id, 1)} title="Hacer subpaso del paso de arriba" aria-label={`Hacer subpaso del paso de arriba: ${m.title}`} className={cls(canIn)}>
-      <ArrowRight size={13}/>
-    </button>
-  </>
 }
 
 function MenuBtn({ m, s }: { m: Milestone; s: Shared }) {
@@ -489,7 +526,7 @@ function EditBox({ node, s, stacked = false }: { node: StepNode; s: Shared; stac
         className="w-full resize-none bg-zinc-800 border border-amber-400/60 rounded-lg px-2 py-1.5 text-sm leading-5 text-zinc-100 outline-none"/>
       <div className="flex items-center gap-0.5">
         <button type="submit" aria-label="Guardar" className="p-1.5 mr-0.5 rounded-lg bg-amber-400 text-[#633806]"><Check size={13} strokeWidth={3}/></button>
-        <ShiftBtns m={node} s={s}/><MenuBtn m={node} s={s}/>
+        <AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/><MenuBtn m={node} s={s}/>
         <button type="button" aria-label="Cancelar" onClick={() => s.setEditing(null)} className="ml-auto p-1.5 rounded-lg text-zinc-500 hover:text-zinc-300"><X size={13}/></button>
       </div>
     </form>
@@ -503,17 +540,15 @@ function EditBox({ node, s, stacked = false }: { node: StepNode; s: Shared; stac
         <button type="button" aria-label="Cancelar" onClick={() => s.setEditing(null)} className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-300"><X size={13}/></button>
       </div>
       <div className="flex items-center gap-0.5">
-        <ShiftBtns m={node} s={s}/><AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/><MenuBtn m={node} s={s}/>
+        <AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/><MenuBtn m={node} s={s}/>
       </div>
     </form>
   )
 }
 
-function DropLine({ mode, axis, indent = 0 }: { mode: "before" | "after" | null; axis: "x" | "y"; indent?: number }) {
+function DropLine({ mode }: { mode: "before" | "after" | null }) {
   if (!mode) return null
-  return axis === "y"
-    ? <span aria-hidden style={{ left: indent }} className={`pointer-events-none absolute right-0 z-10 h-[2px] rounded-full bg-[#ef9f27] ${mode === "before" ? "-top-px" : "-bottom-px"}`}/>
-    : <span aria-hidden className={`pointer-events-none absolute top-0 bottom-0 z-10 w-[2px] rounded-full bg-[#ef9f27] ${mode === "before" ? "-left-[6px]" : "-right-[6px]"}`}/>
+  return <span aria-hidden className={`pointer-events-none absolute top-0 bottom-0 z-10 w-[2px] rounded-full bg-[#ef9f27] ${mode === "before" ? "-left-[6px]" : "-right-[6px]"}`}/>
 }
 
 // ── Vista lista (sangría) ─────────────────────────────────────────────────────
@@ -522,8 +557,7 @@ function ListNode({ node, depth, ...s }: { node: StepNode; depth: number } & Sha
   const editing = s.editing === node.id
   return (
     <li className="relative">
-      <DropLine mode={s.dropOn(node.id)} axis="y" indent={depth * 22}/>
-      <div data-step-drop={node.id} data-goal={s.goalId} data-axis="y" onKeyDown={e => tabKey(e, node, s)}
+      <div data-step-drop={node.id} data-goal={s.goalId} data-axis="y" data-depth={depth} onKeyDown={e => tabKey(e, node, s)}
         style={{ paddingLeft: depth * 22 }}
         className={`group flex items-center gap-2 rounded-lg pr-1 py-1 transition-colors ${s.dragId === node.id ? "opacity-40" : ""}`}>
         <Grip m={node} s={s}/>
@@ -531,7 +565,7 @@ function ListNode({ node, depth, ...s }: { node: StepNode; depth: number } & Sha
         {editing ? <EditBox node={node} s={s}/> : <>
           <Title m={node} s={s} className="flex-1"/>
           <span className="hidden md:flex items-center opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-            <ShiftBtns m={node} s={s}/><AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/><MenuBtn m={node} s={s}/>
+            <AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/><MenuBtn m={node} s={s}/>
           </span>
         </>}
       </div>
@@ -560,7 +594,7 @@ function OrgNode({ node, ...s }: { node: StepNode } & Shared) {
         onPointerDown={e => s.startDrag(e, node)} onKeyDown={e => tabKey(e, node, s)}
         className={`org-step group relative w-[180px] min-h-[64px] rounded-xl px-2.5 py-2.5 flex items-start gap-1.5 transition-colors
           ${editing ? "" : "cursor-grab active:cursor-grabbing"} ${s.dragId === node.id ? "opacity-40" : ""}`}>
-        <DropLine mode={s.dropOn(node.id)} axis="x"/>
+        <DropLine mode={s.dropOn(node.id)}/>
         {editing ? <EditBox node={node} s={s} stacked/> : <>
           <span className="w-3.5 -ml-1 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"><Grip m={node} s={s} small/></span>
           <CheckBox done={done} onClick={() => s.toggle(node)} small label={done ? `Desmarcar ${node.title}` : `Marcar ${node.title} como hecho`}/>
@@ -570,7 +604,7 @@ function OrgNode({ node, ...s }: { node: StepNode } & Shared) {
             {node.title}
           </button>
           <span className="absolute -top-3 -right-3 z-20 flex items-center rounded-lg border border-[var(--card-line)] bg-[var(--card)] shadow-sm opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-            <ShiftBtns m={node} s={s}/><AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/><MenuBtn m={node} s={s}/>
+            <AddSub m={node} s={s}/><DeleteBtn m={node} s={s}/><MenuBtn m={node} s={s}/>
           </span>
         </>}
       </div>
