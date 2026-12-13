@@ -609,8 +609,13 @@ export default function GoalsPage() {
 
   async function handleSave(data: { title: string; deadline: string | null; why: string | null }, checkpoints: Checkpoint[] | null) {
     const id = editing ? (await updateGoal(editing.id, data), editing.id) : (await createGoal(data)).id
-    try { if (checkpoints) await setGoalCheckpoints(id, checkpoints) }
-    finally { await mutate() }
+    try {
+      if (checkpoints) {
+        await setGoalCheckpoints(id, checkpoints)
+        // Mostrar los hitos ya en la tarjeta, sin esperar a que se vuelvan a leer las metas.
+        await mutate(prev => prev?.map(g => g.id === id ? { ...g, ...data, checkpoints } : g), false)
+      }
+    } finally { await mutate() }
   }
 
   async function handleCheckpoints(goal: Goal, list: Checkpoint[]) {

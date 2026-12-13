@@ -304,7 +304,7 @@ async function withHabitIds(goals: Goal[]): Promise<Goal[]> {
 
 export async function getGoals(): Promise<Goal[]> {
   const goals = check(await supabase.from("goals").select("*").is("completed_at", null).order("created_at")) as Goal[]
-  return withHabitIds(goals)
+  return withHabitIds(goals.map(g => ({ ...g, checkpoints: parseCheckpoints(g.checkpoints) })))
 }
 
 // Mientras no se corra la migración de Metas (columna why), "¿Por qué la quiero?" se guarda en commitment.
@@ -335,8 +335,17 @@ export async function updateGoal(id: number, data: Partial<Omit<Goal, "id" | "cr
 /** Guarda los hitos de una meta, ordenados por fecha (los sin fecha al final). */
 export async function setGoalCheckpoints(id: number, list: Checkpoint[]): Promise<void> {
   const sorted = sortCheckpoints(list)
-  const res = await supabase.from("goals").update({ checkpoints: sorted }).eq("id", id)
+  const res = await supabase.from("goals").update({ checkpoints: sorted }).eq("id", id).select("id, checkpoints")
   if (res.error) throw new Error(/checkpoints/.test(res.error.message) ? "FALTA_SQL_HITOS" : res.error.message)
+  // Si la base no devolvió la columna, no se guardó (falta el SQL o permisos).
+  if (!res.data?.length || !("checkpoints" in res.data[0])) throw new Error("FALTA_SQL_HITOS")
+}
+
+/** Los hitos pueden llegar como texto JSON si la columna se creó distinta: normalizarlos a lista. */
+function parseCheckpoints(raw: unknown): Checkpoint[] {
+  let v = raw
+  if (typeof v === "string") { try { v = JSON.parse(v) } catch { return [] } }
+  return Array.isArray(v) ? v.filter(c => c && typeof c === "object" && "text" in c) as Checkpoint[] : []
 }
 
 export function sortCheckpoints(list: Checkpoint[]): Checkpoint[] {
