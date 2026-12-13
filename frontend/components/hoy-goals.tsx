@@ -49,7 +49,7 @@ export default function HoyGoals() {
           </Link>
         ) : (
           <Link href="/goals" className="mt-1 text-sm text-zinc-400 hover:text-amber-400 flex items-center gap-1">
-            {steps.some(m => !m.done_at) ? "Los pasos que quedan están en espera o van después de otro." : "Agregale un paso a tu meta foco."}
+            {steps.length > 0 ? "Hiciste todos los pasos de tu meta foco 🎉" : "Agregale un paso a tu meta foco."}
             <ArrowRight size={13} />
           </Link>
         )}
