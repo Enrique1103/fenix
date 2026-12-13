@@ -38,17 +38,16 @@ async function uploadGoalImage(file: File): Promise<string> {
   return supabase.storage.from("goal-images").getPublicUrl(path).data.publicUrl
 }
 
-// ── GoalImage ─────────────────────────────────────────────────────────────────
+// ── FrameImage ────────────────────────────────────────────────────────────────
 
-/** Imagen completa (sin recortar), con un fondo difuminado de la misma foto a los costados. */
-function GoalImage({ src, maxH, onShape }: { src: string; maxH: string; onShape?: (portrait: boolean) => void }) {
+/** Marco de tamaño fijo: la foto entra entera (sin recortar) y el resto se rellena con la misma foto difuminada. */
+function FrameImage({ src }: { src: string }) {
   return (
-    <div className="relative overflow-hidden bg-zinc-900">
+    <div className="relative w-full h-full overflow-hidden bg-zinc-900">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-50"/>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" className={`relative block mx-auto w-auto max-w-full object-contain ${maxH}`}
-        onLoad={e => onShape?.(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth)}/>
+      <img src={src} alt="" className="absolute inset-0 w-full h-full object-contain"/>
     </div>
   )
 }
@@ -93,9 +92,8 @@ function GoalCard({ goal, onEdit, onDelete, onAskComplete, onFocus, onImage }: {
   const file   = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [imgErr, setImgErr] = useState("")
-  // Foto vertical: en laptop va en una columna a la izquierda, entera y a toda altura.
-  const [portrait, setPortrait] = useState(false)
-  const side = !!goal.image_url && portrait
+  // Con foto: en laptop, marco fijo a la izquierda y la meta a la derecha (los pasos con scroll).
+  const side = !!goal.image_url
 
   async function pick(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]
@@ -111,10 +109,10 @@ function GoalCard({ goal, onEdit, onDelete, onAskComplete, onFocus, onImage }: {
 
   return (
     <article className={`gc goal-card overflow-hidden transition-all ${focus ? "!border-amber-400/70 ring-1 ring-amber-400/25" : ""}
-      ${side ? "md:grid md:grid-cols-[minmax(260px,34%)_1fr]" : ""}`}>
+      ${side ? "md:grid md:grid-cols-[320px_minmax(0,1fr)] md:h-[440px]" : ""}`}>
       {goal.image_url && (
-        <div className={`relative group ${side ? "md:hidden" : ""}`}>
-          <GoalImage src={goal.image_url} maxH="max-h-[340px] md:max-h-[460px]" onShape={setPortrait}/>
+        <div className="relative group h-[280px] md:h-full">
+          <FrameImage src={goal.image_url}/>
           <button onClick={() => onImage(null)} aria-label="Quitar imagen" title="Quitar imagen"
             className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/50 text-white/90 hover:bg-black/70 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
             <X size={13}/>
@@ -122,20 +120,8 @@ function GoalCard({ goal, onEdit, onDelete, onAskComplete, onFocus, onImage }: {
         </div>
       )}
 
-      {side && (
-        <div className="hidden md:block relative group overflow-hidden bg-zinc-900">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={goal.image_url!} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-50"/>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={goal.image_url!} alt="" className="relative block w-full h-auto"/>
-          <button onClick={() => onImage(null)} aria-label="Quitar imagen" title="Quitar imagen"
-            className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/50 text-white/90 hover:bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity">
-            <X size={13}/>
-          </button>
-        </div>
-      )}
-
-      <div className="p-4 space-y-3 min-w-0">
+      <div className={`p-4 min-w-0 ${side ? "md:flex md:flex-col md:min-h-0 md:h-full" : ""}`}>
+      <div className="space-y-3 shrink-0">
         {/* Estrella · acciones */}
         <div className="flex items-center justify-between gap-2 -mt-1">
           {"is_focus" in goal ? (
@@ -197,8 +183,10 @@ function GoalCard({ goal, onEdit, onDelete, onAskComplete, onFocus, onImage }: {
           </div>
         </div>
 
-        {/* Árbol de pasos */}
-        <div className="border-t border-zinc-700/60 pt-3">
+      </div>
+
+        {/* Árbol de pasos (con foto en laptop: scroll propio si no entra en la altura del marco) */}
+        <div className={`border-t border-zinc-700/60 pt-3 mt-3 ${side ? "md:flex-1 md:min-h-0 md:overflow-y-auto md:pr-1" : ""}`}>
           <GoalSteps goalId={goal.id} goalTitle={goal.title} onAllDone={onAskComplete}/>
         </div>
       </div>
@@ -230,7 +218,7 @@ function AchievementsTab({ onReopened }: { onReopened: () => void }) {
       {goals.map(g => (
         <div key={g.id} className="gc goal-card overflow-hidden">
           {g.image_url && (
-            <GoalImage src={g.image_url} maxH="max-h-[260px]"/>
+            <div className="h-[200px]"><FrameImage src={g.image_url}/></div>
           )}
           <div className="p-4 flex items-start gap-3">
             {!g.image_url && (
