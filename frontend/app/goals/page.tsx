@@ -493,7 +493,7 @@ export default function GoalsPage() {
           <EmptyState title="Sin metas todavía"
             text="Escribe lo que quieres lograr, ponle fecha y divídelo en pasos."
             action="Escribir mi primera meta" onAction={newGoal}
-            suggestions={["Peso 77 kg y estoy en forma", "Hablo inglés con fluidez", "Ahorro 5.000 USD", "Me recibo de ingeniero"]}
+            suggestions={["Estoy en mi peso ideal", "Hablo un nuevo idioma", "Tengo mi fondo de emergencia", "Termino mis estudios"]}
             onSuggest={t => { setEditing(undefined); setPreset(t); setShowModal(true) }}/>
         ) : (
           sortedGoals.map(goal => (
