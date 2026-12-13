@@ -332,6 +332,11 @@ export async function updateGoal(id: number, data: Partial<Omit<Goal, "id" | "cr
   return (await withHabitIds([goal]))[0]
 }
 
+/** ¿Existe la columna de hitos (goals.checkpoints)? Si no, falta correr el SQL de hitos. */
+export async function hasCheckpointsColumn(): Promise<boolean> {
+  return !(await supabase.from("goals").select("checkpoints").limit(1)).error
+}
+
 /** Guarda los hitos de una meta, ordenados por fecha (los sin fecha al final). */
 export async function setGoalCheckpoints(id: number, list: Checkpoint[]): Promise<void> {
   const sorted = sortCheckpoints(list)
