@@ -203,9 +203,12 @@ select option { background-color: var(--g-900); color: var(--g-100); }
 
 /* ── Metas: organigrama de pasos (la meta arriba, pasos debajo unidos con líneas) ── */
 .org-tree { --org-line: var(--g-600); }
+[data-theme="light"] .org-tree { --org-line: #C3CBD6; }
+.org-step { background: var(--card); border: 1px solid var(--card-line); box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+[data-theme="light"] .org-step { background: #FFFFFF; border-color: #E3E7ED; }
 .org-tree ul { display: flex; justify-content: center; position: relative; padding-top: 18px; margin: 0; }
 .org-tree > ul { padding-top: 0; }
-.org-tree li { list-style: none; position: relative; padding: 18px 8px 0; display: flex; flex-direction: column; align-items: center; }
+.org-tree li { list-style: none; position: relative; padding: 18px 8px 0; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
 .org-tree li::before, .org-tree li::after {
   content: ""; position: absolute; top: 0; right: 50%; width: 50%; height: 18px;
   border-top: 1.5px solid var(--org-line);
@@ -214,8 +217,8 @@ select option { background-color: var(--g-900); color: var(--g-100); }
 .org-tree li:only-child::before, .org-tree li:only-child::after { display: none; }
 .org-tree li:only-child { padding-top: 0; }
 .org-tree li:first-child::before, .org-tree li:last-child::after { border: 0 none; }
-.org-tree li:last-child::before { border-right: 1.5px solid var(--org-line); border-radius: 0 8px 0 0; }
-.org-tree li:first-child::after { border-radius: 8px 0 0 0; }
+.org-tree li:last-child::before { border-right: 1.5px solid var(--org-line); border-radius: 0 10px 0 0; }
+.org-tree li:first-child::after { border-radius: 10px 0 0 0; }
 .org-tree ul ul::before {
   content: ""; position: absolute; top: 0; left: 50%; height: 18px;
   border-left: 1.5px solid var(--org-line);
