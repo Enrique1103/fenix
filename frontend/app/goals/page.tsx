@@ -90,6 +90,9 @@ function PurposeStrip() {
       {head}
       {draft ? (
         <form onSubmit={e => { e.preventDefault(); save() }} className="mt-2 space-y-1.5">
+          <div className="pb-1.5">
+            <TracyTip text="Antes de fijar metas, aclara tus valores: lo que de verdad te importa en la vida. Pregúntate: si pudiera vivir como quisiera, ¿cómo sería mi vida en 5 años? Piensa en tu trabajo, tu familia, tu salud, tu dinero y tu paz interior. Escribe cada pilar en presente y en positivo, una frase por renglón. Tus metas deberían apoyar al menos uno de ellos."/>
+          </div>
           {draft.map((p, i) => (
             <div key={i} className="flex items-center gap-2">
               <span className="w-4 shrink-0 text-right text-sm text-amber-400/80 font-semibold tabular-nums">{i + 1}.</span>
