@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import useSWR from "swr"
 import { Check, GripVertical, Plus, Trash2, X, Network, List as ListIcon, MoreHorizontal, CornerDownRight } from "lucide-react"
 import TracyTip from "@/components/tracy-tip"
@@ -47,7 +48,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
   const [msg, setMsg]         = useState("")
   const [drag, setDrag]       = useState<{ id: number; title: string; x: number; y: number } | null>(null)
   const [drop, setDrop]       = useState<Drop | null>(null)
-  const [menu, setMenu]       = useState<{ id: number; x: number; y: number } | null>(null)
+  const [menu, setMenu]       = useState<{ id: number; x: number; y: number; top: number } | null>(null)
   const [moving, setMoving]   = useState<number | null>(null)
   const dropRef = useRef<Drop | null>(null)
   const orgRef  = useRef<HTMLDivElement>(null)
@@ -258,7 +259,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
   const shared: Shared = {
     goalId, rows, editing, setEditing, adding, setAdding, add, rename, confirmRemove, toggle, startDrag, dropOn,
     dragId: drag?.id ?? null, canIndent, canOutdent, shift,
-    openMenu: (id, el) => { const r = el.getBoundingClientRect(); setMenu({ id, x: r.right, y: r.bottom }) },
+    openMenu: (id, el) => { const r = el.getBoundingClientRect(); setMenu({ id, x: r.right, y: r.bottom, top: r.top }) },
   }
   const menuStep = menu ? rows.find(r => r.id === menu.id) : undefined
 
@@ -319,6 +320,8 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
 
       {msg && <p className="text-xs text-red-400">{msg}</p>}
 
+      {/* Flotantes: van al body para que "fixed" se ubique respecto a la pantalla y no a la tarjeta */}
+      {typeof document !== "undefined" && createPortal(<>
       {/* Lo que se arrastra sigue al dedo / mouse */}
       {drag && (
         <div className="fixed z-[60] pointer-events-none px-3 py-1.5 rounded-lg bg-zinc-900 border border-amber-400/60 text-xs text-zinc-100 shadow-xl max-w-[240px] truncate"
@@ -337,7 +340,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
           <div role="menu" aria-label={`Opciones de ${menuStep.title}`}
             onKeyDown={e => { if (e.key === "Escape") setMenu(null) }}
             className="fixed z-[71] w-52 rounded-xl border border-[var(--card-line)] bg-[var(--card)] shadow-xl py-1"
-            style={{ left: Math.max(8, Math.min(menu.x - 208, window.innerWidth - 216)), top: Math.min(menu.y + 4, window.innerHeight - 140) }}>
+            style={{ left: Math.max(8, Math.min(menu.x - 208, window.innerWidth - 216)), top: menu.y + 140 < window.innerHeight ? menu.y + 4 : Math.max(8, menu.top - 132) }}>
             <MenuItem autoFocus onClick={() => { setMenu(null); setEditing(null); setAdding({ parentId: menuStep.id }) }}>
               <Plus size={14}/> Agregar subpaso
             </MenuItem>
@@ -356,6 +359,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
           onPick={target => { setMoving(null); applyMove(moving, target, "inside") }}
           onClose={() => setMoving(null)}/>
       )}
+      </>, document.body)}
       <span className="sr-only">{done} de {rows.length} pasos hechos</span>
     </div>
   )
