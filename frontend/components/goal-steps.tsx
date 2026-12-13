@@ -160,7 +160,7 @@ export default function GoalSteps({ goalId, goalTitle, onAllDone }: {
             <ul>
               <li>
                 <div data-step-drop="root" data-goal={goalId}
-                  className={`org-node mx-auto w-40 md:w-48 rounded-xl border-2 px-3 py-2 text-center text-[13px] font-semibold
+                  className={`org-node mx-auto w-44 md:w-64 rounded-xl border-2 px-4 py-2.5 text-center text-[13px] font-semibold
                     ${drop && drop.targetId === null ? "border-amber-400 bg-amber-400/15" : "border-amber-400/60 bg-amber-400/10"} text-zinc-100`}>
                   {goalTitle}
                 </div>
@@ -347,13 +347,13 @@ function OrgNode({ node, ...s }: { node: StepNode } & Shared) {
   return (
     <li>
       <div data-step-drop={node.id} data-goal={s.goalId} data-axis="x"
-        className={`org-node mx-auto ${editing ? "w-64" : "w-40 md:w-44"} rounded-xl border px-2 py-2 flex items-start gap-1.5 transition-colors
+        className={`org-node mx-auto ${editing ? "w-64 md:w-72" : "w-40 md:w-56"} rounded-xl border px-2.5 py-2.5 flex items-start gap-2 group transition-colors
           ${done ? "border-[#1f7f6d]/50 bg-[#1f7f6d]/10" : "border-zinc-700 bg-zinc-900"} ${dropStyle(s.dropOn(node.id), "x")} ${s.dragId === node.id ? "opacity-40" : ""}`}>
         <Grip m={node} s={s}/>
         <CheckBox done={done} onClick={() => s.toggle(node)} label={done ? `Desmarcar ${node.title}` : `Marcar ${node.title} como hecho`}/>
         {editing ? <EditBox node={node} s={s}/> : <>
           <Title m={node} s={s} className="flex-1 pt-px"/>
-          <AddSub m={node} s={s}/>
+          <span className="md:opacity-0 md:group-hover:opacity-100 transition-opacity"><AddSub m={node} s={s}/></span>
         </>}
       </div>
       {(node.children.length > 0 || s.adding?.parentId === node.id) && (

@@ -397,7 +397,7 @@ export default function GoalsPage() {
         </div>
       </div>
 
-      <div className="p-4 md:px-8 md:py-6 space-y-3 max-w-3xl">
+      <div className="p-4 md:px-8 md:py-6 space-y-4 max-w-6xl">
         {tab === "active" && <PurposeStrip/>}
         {tab === "achievements" ? (
           <AchievementsTab onReopened={() => { mutate(); setTab("active") }}/>
