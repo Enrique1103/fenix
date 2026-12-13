@@ -63,10 +63,11 @@ function PurposeStrip() {
       <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
         <Compass size={11}/> Mi propósito
       </p>
-      <ol className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+      <ol className="mt-2 space-y-1.5">
         {pillars.map((p, i) => (
-          <li key={i} className="text-xs text-zinc-300">
-            <span className="text-amber-400/80 font-semibold tabular-nums mr-1">{i + 1}.</span>{p}
+          <li key={i} className="flex gap-2 text-sm leading-6 text-zinc-300">
+            <span className="w-4 shrink-0 text-right text-amber-400/80 font-semibold tabular-nums">{i + 1}.</span>
+            <span className="min-w-0">{p}</span>
           </li>
         ))}
       </ol>
