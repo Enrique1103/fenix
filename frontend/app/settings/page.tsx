@@ -173,7 +173,7 @@ export default function SettingsPage() {
             </p>
             {confirm === "all" && (
               <input value={typed} onChange={e => setTyped(e.target.value)} autoFocus
-                aria-label="Escribí BORRAR para confirmar" placeholder="Escribí BORRAR para confirmar"
+                aria-label="Escribe BORRAR para confirmar" placeholder="Escribe BORRAR para confirmar"
                 className="w-full mb-4 px-3 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm outline-none focus:border-red-500" />
             )}
             <div className="flex gap-3">

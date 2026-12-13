@@ -39,7 +39,7 @@ export default function HoyGoals() {
         <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-400">Próximo paso</p>
         {!focus ? (
           <Link href="/goals" className="mt-1 text-sm text-zinc-400 hover:text-amber-400 flex items-center gap-1">
-            Marcá tu meta foco con la ⭐ en Metas <ArrowRight size={13} />
+            Marca tu meta foco con la ⭐ en Metas <ArrowRight size={13} />
           </Link>
         ) : step ? (
           <Link href="/goals" className="mt-1 flex items-center gap-2 rounded-xl border border-amber-400/50 bg-amber-400/10 px-3 py-2 hover:bg-amber-400/15">

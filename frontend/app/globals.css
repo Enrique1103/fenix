@@ -227,3 +227,7 @@ select option { background-color: var(--g-900); color: var(--g-100); }
 
 /* Tarjetas de metas en tema claro: borde pedido por Luis */
 [data-theme="light"] .goal-card { border-color: #E3E7ED; }
+
+/* Consejos "Cómo lo haría Tracy": recuadro crema */
+.tracy-tip { background: rgba(239,159,39,.08); border-color: rgba(242,211,162,.35); color: var(--g-200); }
+[data-theme="light"] .tracy-tip { background: #FFF8EC; border-color: #F2D3A2; color: #5C4520; }

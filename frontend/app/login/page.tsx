@@ -55,7 +55,7 @@ export default function LoginPage() {
       } else if (data.session) {
         window.location.href = "/"
       } else {
-        setSuccess("Cuenta creada. Revisá tu correo para confirmarla.")
+        setSuccess("Cuenta creada. Revisa tu correo para confirmarla.")
         setLoading(false)
       }
     }
@@ -143,7 +143,7 @@ export default function LoginPage() {
         </button>
 
         <p className="text-center text-xs text-zinc-500 pt-1">
-          {mode === "login" ? "¿Aún no tenés cuenta?" : mode === "reset" ? "¿Te acordaste?" : "¿Ya tenés cuenta?"}
+          {mode === "login" ? "¿Aún no tienes cuenta?" : mode === "reset" ? "¿Te acordaste?" : "¿Ya tienes cuenta?"}
           {" "}
           <button type="button" onClick={toggleMode}
             className="text-amber-400 hover:text-amber-300 transition-colors font-medium">

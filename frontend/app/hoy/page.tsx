@@ -68,7 +68,7 @@ export default function HoyPage() {
     if (entry) next[habitId] = entry; else delete next[habitId]
     mutateDay({ day: next, minReady }, false)
     try { await setEntry(key, habitId, entry, minReady); setErr("") }
-    catch { setErr("No se pudo guardar. Probá de nuevo.") }
+    catch { setErr("No se pudo guardar. Prueba de nuevo.") }
     mutateDay(); mutateStreak()
   }
 
@@ -187,7 +187,7 @@ export default function HoyPage() {
             </span>
           </span>
         </div>
-        {!habits.length && <p className="px-3 py-6 text-sm text-zinc-500">Todavía no tenés hábitos. Crealos en Hábitos, desde la laptop.</p>}
+        {!habits.length && <p className="px-3 py-6 text-sm text-zinc-500">Todavía no tienes hábitos. Créalos en Hábitos, desde la laptop.</p>}
         <ul>
           {habits.map(h => {
             const e = day[h.id]
@@ -246,7 +246,7 @@ export default function HoyPage() {
 
       {/* Ánimo */}
       <section className="gc rounded-2xl p-4">
-        <h2 className="text-sm font-semibold text-zinc-200 mb-3">¿Cómo te sentís? <span className="text-zinc-500 font-normal">1 a 10</span></h2>
+        <h2 className="text-sm font-semibold text-zinc-200 mb-3">¿Cómo te sientes? <span className="text-zinc-500 font-normal">1 a 10</span></h2>
         <div className="grid grid-cols-10 gap-1.5">
           {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
             <button key={n} onClick={() => pickMood(n)}
@@ -271,7 +271,7 @@ export default function HoyPage() {
             <p className="mt-6 text-sm uppercase tracking-[0.3em] text-zinc-300">Nuevo nivel</p>
             <p className="text-4xl font-bold text-white mt-1">{flameFor(TIER_FROM[levelUp]).label}</p>
             <p className="text-zinc-300 mt-2">{days} {days === 1 ? "Día Fénix" : "Días Fénix"} seguidos</p>
-            <p className="text-xs text-zinc-500 mt-6">Tocá para seguir</p>
+            <p className="text-xs text-zinc-500 mt-6">Toca para seguir</p>
           </div>
         </button>
       )}

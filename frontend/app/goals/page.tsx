@@ -13,6 +13,7 @@ import { getPillars, savePillars } from "@/lib/prefs"
 import { Goal } from "@/lib/types"
 import { supabase } from "@/lib/supabase"
 import { DateInput } from "@/components/date-input"
+import TracyTip from "@/components/tracy-tip"
 
 type TabMode = "active" | "achievements"
 
@@ -66,7 +67,7 @@ function PurposeStrip() {
     if (!draft) return
     setSaving(true); setErr("")
     try { await savePillars(draft); await mutate(); setDraft(null) }
-    catch { setErr("No se pudo guardar. Probá de nuevo.") }
+    catch { setErr("No se pudo guardar. Prueba de nuevo.") }
     finally { setSaving(false) }
   }
 
@@ -114,7 +115,7 @@ function PurposeStrip() {
         </form>
       ) : pillars.length === 0 ? (
         <button onClick={() => setDraft([""])} className="mt-2 text-sm text-zinc-400 hover:text-amber-400">
-          Escribí los pilares de tu vida para tenerlos presentes.
+          Escribe los pilares de tu vida para tenerlos presentes.
         </button>
       ) : (
         <ol className="mt-2 space-y-1.5">
@@ -326,7 +327,7 @@ function GoalModal({ initial, onSave, onClose }: {
     try {
       await onSave({ title: title.trim(), deadline: deadline || null, why: why.trim() || null })
       onClose()
-    } catch { setErr("No se pudo guardar. Probá de nuevo.") }
+    } catch { setErr("No se pudo guardar. Prueba de nuevo.") }
     finally { setSaving(false) }
   }
 
@@ -347,24 +348,27 @@ function GoalModal({ initial, onSave, onClose }: {
             <textarea id="goal-title" value={title} onChange={e => setTitle(e.target.value)} autoFocus rows={2}
               placeholder="Yo…" className={`${field} resize-none`}/>
             <p className="text-xs text-zinc-500 leading-snug">
-              En primera persona, en presente y en positivo. Ej.: Peso 77 kg, estoy fuerte y sin panza
+              En primera persona, en presente, en positivo y medible. Ej.: Corro 10 km en menos de una hora.
             </p>
+            <TracyTip text="Decide exactamente qué quieres. Escríbela como si ya fuera realidad: empieza con 'Yo', en presente y en positivo. Debe ser concreta y medible, para que sepas sin dudas cuándo la cumpliste. Mal: 'Quiero aprender inglés'. Bien: 'Hablo inglés con fluidez y apruebo el examen B2'."/>
           </div>
 
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-zinc-200 flex items-center gap-1.5">
               <CalendarDays size={13}/> ¿Para cuándo?
             </label>
-            <DateInput value={deadline || null} onChange={v => setDeadline(v ?? "")} placeholder="Elegí una fecha"/>
+            <DateInput value={deadline || null} onChange={v => setDeadline(v ?? "")} placeholder="Elige una fecha"/>
             <p className="text-xs text-zinc-500">Una meta sin fecha es un deseo</p>
+            <TracyTip text="Una meta sin fecha es solo un deseo. Si no sabes la fecha exacta, pon tu mejor estimación. Si no llegas a tiempo, pon una nueva fecha, pero nunca la dejes sin fecha."/>
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="goal-why" className="text-sm font-medium text-zinc-200">
-              ¿Por qué la querés? <span className="font-normal text-zinc-500">(opcional)</span>
+              ¿Por qué la quieres? <span className="font-normal text-zinc-500">(opcional)</span>
             </label>
             <textarea id="goal-why" value={why} onChange={e => setWhy(e.target.value)} rows={2}
               placeholder="Lo que me mueve a lograrla" className={`${field} resize-none`}/>
+            <TracyTip text="Cuantas más razones tengas, más fuerza tendrás en los días difíciles. Pregúntate: ¿qué cambia en mi vida?, ¿a quién beneficia?, ¿cómo me voy a sentir ese día? Escribe una razón por línea."/>
           </div>
           {err && <p className="text-xs text-red-400">{err}</p>}
         </div>
@@ -452,7 +456,7 @@ export default function GoalsPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-lg md:text-[28px] font-bold tracking-tight text-zinc-100 leading-tight">Metas</h1>
-            <p className="text-xs text-zinc-500">Escribila, ponele fecha y partila en pasos</p>
+            <p className="text-xs text-zinc-500">Escríbela, ponle fecha y divídela en pasos</p>
           </div>
           <button onClick={newGoal}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400/10 border border-amber-400/30 text-amber-400 text-xs font-medium hover:bg-amber-400/20 transition-colors">
