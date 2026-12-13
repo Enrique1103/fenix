@@ -56,7 +56,7 @@ export function subtreeIds(rows: Milestone[], id: number): Set<number> {
 
 export async function createMilestone(goalId: number, title: string, parentId: number | null, ord: number, treeReady = true): Promise<void> {
   // Sin la migración del árbol solo se pueden agregar pasos de primer nivel.
-  const row = treeReady ? { goal_id: goalId, title, parent_id: parentId, ord } : { goal_id: goalId, title }
+  const row: Record<string, unknown> = treeReady ? { goal_id: goalId, title, parent_id: parentId, ord } : { goal_id: goalId, title }
   check(await supabase.from("milestones").insert(row))
 }
 
