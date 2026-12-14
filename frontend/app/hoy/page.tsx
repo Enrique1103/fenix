@@ -135,9 +135,6 @@ export default function HoyPage() {
         </button>
       </header>
 
-      {/* Mis metas + próximo paso de la meta foco */}
-      <HoyGoals />
-
       {/* Aviso de racha */}
       {atRisk && (
         <div role="alert" className={`mb-4 flex items-center gap-3 rounded-2xl px-4 py-3 border
@@ -243,6 +240,9 @@ export default function HoyPage() {
           <p className="px-3 pb-2 text-xs text-zinc-500">Para el botón 2 MIN falta correr la migración records_min en Supabase.</p>
         )}
       </section>
+
+      {/* Próximo paso de la meta foco */}
+      <HoyGoals />
 
       {/* Ánimo */}
       <section className="gc rounded-2xl p-4">
