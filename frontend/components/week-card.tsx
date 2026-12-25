@@ -5,9 +5,9 @@ import useSWR from "swr"
 import { Check, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react"
 import { isoDate } from "@/lib/api"
 import { weekStart } from "@/lib/review"
-import { longDate, type Plan } from "@/lib/plans"
+import { getPlans, longDate, type Plan } from "@/lib/plans"
 import {
-  getWeekItems, createWeekItem, updateWeekItem, deleteWeekItem, toggleStep, toggleAll,
+  getWeekItems, createWeekItem, updateWeekItem, deleteWeekItem, toggleStep, toggleAll, spareFor,
   type WeekItem, type WeekDraft,
 } from "@/lib/week"
 
@@ -20,7 +20,8 @@ export const btnSoft = "h-10 px-4 rounded-xl border border-zinc-600 text-sm font
 function plus(d: Date, n: number) { const r = new Date(d); r.setDate(r.getDate() + n); return r }
 
 /** "Esta semana": siete días, una cosa principal en cada uno, y al tocar un día sus pasos. */
-export default function WeekCard({ plans }: { plans: Plan[] }) {
+export default function WeekCard() {
+  const { data: plans = [] } = useSWR("plans", getPlans, { revalidateOnFocus: false })
   const today = useMemo(() => { const t = new Date(); t.setHours(0, 0, 0, 0); return t }, [])
   const thisWeek = useMemo(() => weekStart(today), [today])
   // null = todavía no movió las flechas: se abre en esta semana, o en la próxima si esta no tiene nada.
@@ -56,6 +57,8 @@ export default function WeekCard({ plans }: { plans: Plan[] }) {
 
   const title = from === isoDate(thisWeek) ? "Esta semana" : from === isoDate(nextWeek) ? "La próxima semana" : "Semana"
   const selIndex = dates.indexOf(sel)
+  const spare = spareFor(items, sel)
+  const dayDone = of(sel).length > 0 && of(sel).every(i => i.done_at)
 
   return (
     <section aria-label={title} className="gc p-4 md:p-5">
@@ -113,6 +116,15 @@ export default function WeekCard({ plans }: { plans: Plan[] }) {
             <WeekSteps item={item} onChange={d => patch(item, d)} />
           </div>
         ))}
+        {!form && of(sel).length > 0 && (spare || dayDone) && (
+          <div className="rounded-xl bg-amber-400/10 px-4 py-3 text-[15px] text-zinc-100">
+            {spare ? <>
+              <span className="font-semibold text-amber-200">{dayDone ? "Cumpliste. ¿Te sobra tiempo?" : "Si te sobra tiempo:"}</span>{" "}
+              adelanta lo del {DAYS[dates.indexOf(spare.date)].toLowerCase()},{" "}
+              <button onClick={() => setDaySel(spare.date)} className="font-semibold underline underline-offset-2 text-left">{spare.title}</button>.
+            </> : <><span className="font-semibold text-amber-200">Cumpliste.</span> No queda nada para adelantar esta semana. Descansa.</>}
+          </div>
+        )}
         {form ? (
           <WeekForm key={form.item?.id ?? "new"} item={form.item} date={form.date} dates={[...dates, ...Array.from({ length: 7 }, (_, i) => isoDate(plus(start, i + 7)))]} plans={plans}
             onCancel={() => setForm(null)}

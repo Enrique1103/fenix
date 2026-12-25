@@ -1,5 +1,7 @@
 "use client"
 
+import ClientOnly from "@/components/client-only"
+import WeekCard from "@/components/week-card"
 import Image from "next/image"
 
 import { useState, useEffect, useCallback, useRef } from "react"
@@ -105,7 +107,7 @@ function WeeklyView({
   )
 
   return (
-    <div className="px-3 py-4 space-y-3 pb-24">
+    <div className="px-3 py-4 space-y-3 pb-2">
       {weeks.map((week, wi) => {
         const isCurrentWeek = wi === currentWeekIdx
         const firstDay = week.find(d => d !== null)
@@ -224,7 +226,7 @@ function MonthlyView({
   const allDays = Array.from({ length: days }, (_, i) => i + 1)
 
   return (
-    <div className="overflow-x-auto pb-24">
+    <div className="overflow-x-auto pb-2">
       <table className="border-collapse" style={{ minWidth: `${160 + days * 36}px` }}>
         <thead>
           <tr>
@@ -728,7 +730,10 @@ export default function HabitTrackerPage() {
         </>
       )}
 
-      <div className="pb-10"/>
+      {/* La semana: qué toca cada día */}
+      <div className="px-4 pt-6 md:px-8"><ClientOnly><WeekCard /></ClientOnly></div>
+
+      <div className="pb-24"/>
 
       {/* FAB */}
       <button

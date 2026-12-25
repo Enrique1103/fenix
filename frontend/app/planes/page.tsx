@@ -27,6 +27,7 @@ function Planes() {
   const [creating, setCreating] = useState(false)
 
   const active = plans.filter(p => p.status === "active")
+  const waiting = plans.filter(p => p.status === "waiting")
   const done = plans.filter(p => p.status === "done")
   const today = isoDate(new Date())
   const [week] = useState(() => isoDate(new Date(Date.now() + 6 * 86400000)))
@@ -62,6 +63,7 @@ function Planes() {
           {!active.length && <p className="text-[15px] text-zinc-400">No hay ninguno activo.</p>}
         </section>
       )}
+      {waiting.length > 0 && <PlanList title="En espera" plans={waiting} />}
       {done.length > 0 && <PlanList title="Terminados" plans={done} />}
     </div>
   )
@@ -73,7 +75,7 @@ function PlanList({ title, plans }: { title: string; plans: Plan[] }) {
       <h2 className="text-[15px] font-semibold text-zinc-300 mb-1.5">{title}</h2>
       <ul>{plans.map(p => (
         <li key={p.id}><Link href={`/planes/${p.id}`} className="block py-2 text-sm text-zinc-100 hover:text-amber-200">
-          {p.title}
+          {p.title}{p.status === "waiting" && p.wait_note && <span className="text-zinc-400">, {p.wait_note}</span>}
         </Link></li>
       ))}</ul>
     </section>
