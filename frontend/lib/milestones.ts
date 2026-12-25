@@ -13,6 +13,16 @@ export interface Milestone {
   created_at: string
   /** Enlaces (Drive, etc.). Falta si no se corrió la migración de enlaces. */
   links?: StepLink[] | null
+  due_date?: string | null
+  // Ficha del paso y casillas de las tablas (migración de planes).
+  plan_id?: number | null
+  section?: string | null
+  about?: string
+  done_when?: string
+  material?: string[]
+  notes?: string
+  /** Casillas de un plan en tabla: true = hecha, "na" = no lleva. */
+  checks?: Record<string, boolean | "na">
 }
 
 export interface StepLink { url: string; label: string }

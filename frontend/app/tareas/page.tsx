@@ -4,6 +4,7 @@ import { useState } from "react"
 import useSWR from "swr"
 import { Check, Star, Trash2, Plus } from "lucide-react"
 import EmptyState from "@/components/empty-state"
+import { Shopping, Bills } from "@/components/household"
 import { getTasks, createTask, updateTask, deleteTask, type Task } from "@/lib/tasks"
 
 // Importantes (⭐) arriba, después el resto; las hechas al final.
@@ -71,7 +72,10 @@ export default function TareasPage() {
   return (
     <div className="max-w-3xl px-4 py-6 md:px-8 md:py-8 flex flex-col gap-4">
       <div className="flex items-baseline justify-between">
-        <h1 className="text-[28px] font-bold tracking-tight text-zinc-100 leading-tight">Tareas</h1>
+        <div>
+          <h1 className="text-[28px] font-bold tracking-tight text-zinc-100 leading-tight">Tareas</h1>
+          <p className="text-sm text-zinc-400 mt-1">Lo suelto: lo que no es parte de una meta.</p>
+        </div>
         <span className="text-sm text-zinc-500">{pending.length} pendientes</span>
       </div>
 
@@ -105,6 +109,11 @@ export default function TareasPage() {
           <ul className="mt-2 rounded-xl bg-zinc-800/40 border border-zinc-700">{done.map(row)}</ul>
         </details>
       )}
+
+      <div className="mt-4 space-y-8">
+        <Shopping />
+        <Bills />
+      </div>
     </div>
   )
 }

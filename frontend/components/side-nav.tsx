@@ -3,7 +3,7 @@
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
-import { Activity, ListTodo, Target, Lightbulb, BarChart2, CalendarCheck, Settings, Sun, Moon } from "lucide-react"
+import { Activity, ListTodo, Target, Lightbulb, Map, NotebookPen, BarChart2, CalendarCheck, Settings, Sun, Moon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useAuth } from "@/context/auth-context"
 
@@ -12,7 +12,9 @@ const NAV_MAIN = [
   { href: "/",       icon: Activity,  label: "Hábitos" },
   { href: "/tareas", icon: ListTodo,  label: "Tareas"  },
   { href: "/goals",  icon: Target,    label: "Metas"   },
+  { href: "/planes", icon: Map,       label: "Planes"  },
   { href: "/ideas",  icon: Lightbulb, label: "Ideas"   },
+  { href: "/diario", icon: NotebookPen, label: "Diario" },
 ]
 
 const NAV_MAS = [
@@ -68,7 +70,7 @@ export default function SideNav() {
         <span className="text-lg font-extrabold tracking-tight text-zinc-100">Fénix</span>
       </div>
 
-      {NAV_MAIN.map(n => <NavItem key={n.href} {...n} active={pathname === n.href} />)}
+      {NAV_MAIN.map(n => <NavItem key={n.href} {...n} active={pathname === n.href || (n.href !== "/" && pathname.startsWith(n.href + "/"))} />)}
 
       <p className="px-3 pt-4 pb-1 text-xs font-medium text-zinc-500">Más</p>
       {NAV_MAS.map(n => <NavItem key={n.href} {...n} sub active={pathname === n.href} />)}

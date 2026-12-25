@@ -1,7 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import Link from "next/link"
 import useSWR from "swr"
+import { getPlans } from "@/lib/plans"
 import GoalSteps, { useSteps } from "@/components/goal-steps"
 import { useGoals } from "@/lib/swr-hooks"
 import {
@@ -269,6 +271,8 @@ function GoalCard({ goal, onEdit, onDelete, onAskComplete, onFocus, onImage, onC
   onImage:       (url: string | null) => Promise<void>
 }) {
   const { data: steps = [] } = useSteps(goal.id)
+  const { data: plans = [] } = useSWR("plans", getPlans, { revalidateOnFocus: false })
+  const plan = plans.find(p => p.goal_id === goal.id && p.status !== "done")
   const done   = steps.filter(m => m.done_at).length
   const pct    = steps.length ? Math.round(done / steps.length * 100) : 0
   const dl     = goal.deadline ? daysLeft(goal.deadline) : null
@@ -368,6 +372,8 @@ function GoalCard({ goal, onEdit, onDelete, onAskComplete, onFocus, onImage, onC
             <SectionPill open={sec.pasos} onClick={() => toggleSec("pasos")} icon={<ListChecks size={13} aria-hidden/>}>
               Pasos
             </SectionPill>
+            <span className="flex-1"/>
+            {plan && <Link href={`/planes/${plan.id}`} className="rounded-full border border-amber-400/60 px-2.5 py-0.5 text-xs font-semibold text-amber-200 hover:bg-amber-400/10">Ver plan</Link>}
             <span className="text-xs font-semibold tabular-nums text-zinc-300">{done} de {steps.length} pasos</span>
           </div>
           <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">

@@ -8,6 +8,8 @@ import { isoDate, setMood } from "@/lib/api"
 import { getDay, setEntry, getMood, getLiveStreak, flameFor, dayComplete, dayCounts, getHabitMeta, scheduledOn, scheduleOn, setKey, setSchedule, type DayEntry } from "@/lib/today"
 import type { HabitState } from "@/lib/types"
 import HoyGoals from "@/components/hoy-goals"
+import HoyWeek from "@/components/hoy-week"
+import ClientOnly from "@/components/client-only"
 import { useRouter } from "next/navigation"
 
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
@@ -29,6 +31,10 @@ const TIER_FROM: Record<string, number> = { chispa: 1, llama: 7, fuego: 30, feni
 function addDays(d: Date, n: number) { const r = new Date(d); r.setDate(r.getDate() + n); return r }
 
 export default function HoyPage() {
+  return <ClientOnly><Hoy /></ClientOnly>
+}
+
+function Hoy() {
   // Hoy es la pantalla del celular: en la laptop se marca desde Hábitos.
   const router = useRouter()
   useEffect(() => {
@@ -146,6 +152,9 @@ export default function HoyPage() {
           </p>
         </div>
       )}
+
+      {/* Lo que toca según la semana de Planes */}
+      <HoyWeek date={key} />
 
       {/* Llama */}
       <section className="gc rounded-2xl p-4 mb-4 flex items-center gap-4">
