@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import useSWR from "swr"
@@ -10,7 +10,8 @@ import PlanForm from "@/components/plan-form"
 import EmptyState from "@/components/empty-state"
 import { useGoals } from "@/lib/swr-hooks"
 import { nextStep } from "@/lib/milestones"
-import { getPlans, getPlanItems, createPlan, countChecked, nextRow, longDate, type Plan } from "@/lib/plans"
+import { getPlans, getPlanItems, createPlan, countChecked, nextRow, longDate, readMd, type Plan } from "@/lib/plans"
+import { nextSection, parsePlan } from "@/lib/plan-md"
 import { isoDate } from "@/lib/api"
 import { getWeekItems } from "@/lib/week"
 
@@ -25,6 +26,18 @@ function Planes() {
   const { data: plans = [], error, isLoading, mutate } = useSWR("plans", getPlans, { revalidateOnFocus: false })
   const { data: goals = [] } = useGoals()
   const [creating, setCreating] = useState(false)
+  const [md, setMd] = useState<{ title: string; body: string } | undefined>()
+  const [fileErr, setFileErr] = useState("")
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  async function pickFile(f?: File) {
+    if (!f) return
+    try {
+      const body = await readMd(f)
+      setMd({ title: parsePlan(body).title || f.name.replace(/\.[^.]+$/, ""), body }); setFileErr(""); setCreating(true)
+    } catch (e) { setFileErr((e as Error).message) }
+  }
+  const stop = () => { setCreating(false); setMd(undefined) }
 
   const active = plans.filter(p => p.status === "active")
   const waiting = plans.filter(p => p.status === "waiting")
@@ -41,11 +54,16 @@ function Planes() {
           <h1 className="text-[28px] font-bold tracking-tight text-zinc-100 leading-tight">Planes</h1>
           <p className="text-sm text-zinc-400 mt-1">Cómo se llega, con todo el detalle.</p>
         </div>
-        {!creating && <button onClick={() => setCreating(true)} className={btnSoft}>Nuevo plan</button>}
+        {!creating && <div className="flex flex-wrap justify-end gap-2">
+          <button onClick={() => fileRef.current?.click()} className={btnSoft}>Cargar .md</button>
+          <button onClick={() => setCreating(true)} className={btnSoft}>Nuevo plan</button>
+          <input ref={fileRef} type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" aria-label="Archivo .md del plan" className="hidden" onChange={e => { pickFile(e.target.files?.[0]); e.target.value = "" }} />
+        </div>}
       </div>
 
+      {fileErr && <p role="alert" className="text-sm text-red-400">{fileErr}</p>}
       {creating && (
-        <PlanForm goals={goals.filter(g => !plans.some(p => p.goal_id === g.id && p.root_id == null))} onCancel={() => setCreating(false)}
+        <PlanForm md={md} goals={goals.filter(g => !plans.some(p => p.goal_id === g.id && p.root_id == null))} onCancel={stop}
           onSave={async d => { const p = await createPlan({ ...d, ord: plans.length }); await mutate(); router.push(`/planes/${p.id}`) }} />
       )}
 
@@ -83,9 +101,18 @@ function PlanList({ title, plans }: { title: string; plans: Plan[] }) {
 }
 
 function PlanCard({ plan, days }: { plan: Plan; days: string[] }) {
-  const { data: items } = useSWR(["plan-items", plan.id], () => getPlanItems(plan), { revalidateOnFocus: false })
+  const { data: items } = useSWR(plan.kind === "doc" ? null : ["plan-items", plan.id], () => getPlanItems(plan), { revalidateOnFocus: false })
   let progress: React.ReactNode = null, next: string | undefined
-  if (items && plan.kind === "table") {
+  if (plan.kind === "doc") {
+    const doc = parsePlan(plan.body)
+    next = nextSection(doc)?.title
+    progress = doc.total > 0 && (
+      <>
+        <div className="h-2.5 rounded-md bg-zinc-700 mt-4 overflow-hidden" aria-hidden><div className="h-full bg-amber-400" style={{ width: `${doc.done / doc.total * 100}%` }} /></div>
+        <p className="text-[13px] text-zinc-400 mt-2">{doc.done} de {doc.total} tareas hechas</p>
+      </>
+    )
+  } else if (items && plan.kind === "table") {
     const row = nextRow(plan, items)
     next = row ? row.item.title : undefined
     progress = (

@@ -3,7 +3,7 @@
 import { supabase } from "./supabase"
 import { sortSteps, subtreeIds, buildTree, type Milestone, type StepNode } from "./milestones"
 
-export type PlanKind = "steps" | "table"
+export type PlanKind = "steps" | "table" | "doc"
 export type PlanStatus = "active" | "waiting" | "done"
 export interface PlanColumn { key: string; label: string }
 export interface Plan {
@@ -21,6 +21,8 @@ export interface Plan {
   start_date: string | null
   end_date: string | null
   ord: number
+  /** El texto en .md, si el plan es de esa forma. */
+  body: string
 }
 
 export type ItemPatch = Partial<Pick<Milestone,
@@ -46,6 +48,23 @@ export async function updatePlan(id: number, data: Partial<Plan>): Promise<void>
 /** Borra el plan. Si es de una meta, los pasos quedan en la meta. */
 export async function deletePlan(id: number): Promise<void> {
   check(await supabase.from("plans").delete().eq("id", id))
+}
+
+/** El texto como está guardado ahora, para no pisar un cambio hecho desde otro lado. */
+export async function getPlanBody(id: number): Promise<string> {
+  return (check(await supabase.from("plans").select("body").eq("id", id).single()) as { body: string }).body
+}
+export async function savePlanBody(id: number, body: string): Promise<void> {
+  check(await supabase.from("plans").update({ body }).eq("id", id))
+}
+
+/** Lee un archivo .md elegido por la persona. */
+export async function readMd(f: File): Promise<string> {
+  if (!/\.(md|markdown|txt)$/i.test(f.name)) throw new Error("Elige un archivo .md.")
+  if (f.size > 500_000) throw new Error("El archivo pesa demasiado para ser un plan.")
+  const text = await f.text()
+  if (!text.trim()) throw new Error("El archivo está vacío.")
+  return text
 }
 
 /** Los pasos del plan. Los de una meta vienen de esa meta (o de lo que cuelga de root_id). */

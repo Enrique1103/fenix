@@ -1,13 +1,13 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import useSWR from "swr"
+import useSWR, { useSWRConfig } from "swr"
 import { Check, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react"
 import { isoDate } from "@/lib/api"
 import { weekStart } from "@/lib/review"
 import { getPlans, longDate, type Plan } from "@/lib/plans"
 import {
-  getWeekItems, createWeekItem, updateWeekItem, deleteWeekItem, toggleStep, toggleAll,
+  getWeekItems, createWeekItem, updateWeekItem, saveWeekItem, deleteWeekItem, toggleStep, toggleAll,
   type WeekItem, type WeekDraft,
 } from "@/lib/week"
 
@@ -21,6 +21,7 @@ function plus(d: Date, n: number) { const r = new Date(d); r.setDate(r.getDate()
 
 /** "Esta semana": siete días, una cosa principal en cada uno, y al tocar un día sus pasos. */
 export default function WeekCard() {
+  const { mutate: globalMutate } = useSWRConfig()
   const { data: plans = [] } = useSWR("plans", getPlans, { revalidateOnFocus: false })
   const today = useMemo(() => { const t = new Date(); t.setHours(0, 0, 0, 0); return t }, [])
   const thisWeek = useMemo(() => weekStart(today), [today])
@@ -51,7 +52,7 @@ export default function WeekCard() {
   }
   function patch(item: WeekItem, data: Partial<WeekItem>) {
     mutate(prev => prev?.map(i => i.id === item.id ? { ...i, ...data } : i), { revalidate: false })
-    return run(() => updateWeekItem(item.id, data))
+    return run(async () => { if (await saveWeekItem(item, data)) globalMutate("plans") })
   }
   function move(days: number) { setPicked(plus(start, days)); setDaySel(null); setForm(null) }
 

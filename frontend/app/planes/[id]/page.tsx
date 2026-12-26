@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation"
 import useSWR, { useSWRConfig } from "swr"
 import { Check, ChevronDown, ChevronLeft, Plus } from "lucide-react"
 import PlanForm from "@/components/plan-form"
+import DocPlan from "@/components/doc-plan"
 import StepSheet from "@/components/step-sheet"
 import { field, btnMain, btnSoft } from "@/components/week-card"
 import { deleteMilestone, nextStep, subtreeIds, type Milestone } from "@/lib/milestones"
@@ -38,7 +39,7 @@ export default function PlanPage() {
       {plan && (editing
         ? <><PlanForm plan={plan} goals={[]} onCancel={() => setEditing(false)} onSave={async d => { await updatePlan(plan.id, d); await mutate(); setEditing(false) }} />
             <button onClick={remove} className="text-sm text-red-400 hover:underline w-fit min-h-9">Borrar este plan</button></>
-        : <PlanBody key={plan.id} plan={plan} onEdit={() => setEditing(true)} />)}
+        : plan.kind === "doc" ? <DocPlan key={plan.id} plan={plan} onEdit={() => setEditing(true)} /> : <PlanBody key={plan.id} plan={plan} onEdit={() => setEditing(true)} />)}
     </div>
   )
 }

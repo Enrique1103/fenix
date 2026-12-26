@@ -1,18 +1,19 @@
 "use client"
 
 import { useState } from "react"
-import useSWR from "swr"
+import useSWR, { useSWRConfig } from "swr"
 import { WeekSteps } from "@/components/week-card"
-import { getWeekItems, updateWeekItem, type WeekItem } from "@/lib/week"
+import { getWeekItems, saveWeekItem, type WeekItem } from "@/lib/week"
 
 // En Hoy (celular): lo que toca ese día según la semana armada en Planes.
 export default function HoyWeek({ date }: { date: string }) {
   const { data = [], mutate } = useSWR(["week", date, date], () => getWeekItems(date, date), { revalidateOnFocus: false })
+  const { mutate: globalMutate } = useSWRConfig()
   const [err, setErr] = useState("")
   if (!data.length) return null
   async function patch(item: WeekItem, d: Partial<WeekItem>) {
     mutate(prev => prev?.map(i => i.id === item.id ? { ...i, ...d } : i), { revalidate: false })
-    try { await updateWeekItem(item.id, d); setErr("") } catch { setErr("No se pudo guardar. Prueba de nuevo.") }
+    try { if (await saveWeekItem(item, d)) globalMutate("plans"); setErr("") } catch { setErr("No se pudo guardar. Prueba de nuevo.") }
     mutate()
   }
   return (

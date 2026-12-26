@@ -7,12 +7,13 @@ import { columnKey, type Plan, type PlanKind, type PlanStatus } from "@/lib/plan
 import type { Goal } from "@/lib/types"
 
 /** Crear o editar un plan. Al crear se elige la forma; después no se cambia. */
-export default function PlanForm({ plan, goals, onSave, onCancel }: {
-  plan?: Plan; goals: Goal[]; onSave: (d: Partial<Plan>) => Promise<void>; onCancel: () => void
+export default function PlanForm({ plan, md, goals, onSave, onCancel }: {
+  /** Un plan nuevo que sale de un archivo .md. */
+  plan?: Plan; md?: { title: string; body: string }; goals: Goal[]; onSave: (d: Partial<Plan>) => Promise<void>; onCancel: () => void
 }) {
-  const [title, setTitle] = useState(plan?.title ?? "")
+  const [title, setTitle] = useState(plan?.title ?? md?.title ?? "")
   const [note, setNote] = useState(plan?.note ?? "")
-  const [kind, setKind] = useState<PlanKind>(plan?.kind ?? "steps")
+  const [kind, setKind] = useState<PlanKind>(plan?.kind ?? (md ? "doc" : "steps"))
   const [goalId, setGoalId] = useState(plan?.goal_id ? String(plan.goal_id) : "")
   const [cols, setCols] = useState((plan?.columns ?? []).map(c => c.label).join(", "))
   const [label, setLabel] = useState(plan?.item_label ?? "Clase")
@@ -36,7 +37,7 @@ export default function PlanForm({ plan, goals, onSave, onCancel }: {
       await onSave({
         title: title.trim(), note: note.trim(), pace: pace.trim(), end_date: end, status, wait_note: wait.trim(), columns,
         item_label: kind === "table" ? label.trim() || "Paso" : "Paso",
-        ...(plan ? {} : { kind, goal_id: kind === "steps" && goalId ? Number(goalId) : null }),
+        ...(plan ? {} : { kind, ...(md ? { body: md.body } : {}), goal_id: kind !== "table" && goalId ? Number(goalId) : null }),
       })
     } catch { setErr("No se pudo guardar. Prueba de nuevo.") }
     setBusy(false)
@@ -50,7 +51,7 @@ export default function PlanForm({ plan, goals, onSave, onCancel }: {
       <label className={lab}>Aclaración
         <input value={note} onChange={e => setNote(e.target.value)} className={field} /></label>
 
-      {!plan && (
+      {!plan && !md && (
         <fieldset className="md:col-span-2 grid md:grid-cols-2 gap-3">
           <legend className="text-[13px] font-medium text-zinc-300 mb-1.5">Qué forma tiene</legend>
           {([["steps", "Pasos con ficha", "Cada paso es distinto y necesita su explicación."],
@@ -63,7 +64,7 @@ export default function PlanForm({ plan, goals, onSave, onCancel }: {
         </fieldset>
       )}
 
-      {!plan && kind === "steps" && (
+      {!plan && kind !== "table" && (
         <label className={lab}>De qué meta es
           <select value={goalId} onChange={e => setGoalId(e.target.value)}>
             <option value="">De ninguna</option>
