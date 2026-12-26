@@ -44,13 +44,3 @@ export function toggleAll(item: WeekItem): Pick<WeekItem, "steps" | "done_at"> {
   const done = !item.done_at
   return { steps: item.steps.map(s => ({ ...s, done })), done_at: done ? new Date().toISOString() : null }
 }
-
-/**
- * Qué adelantar si sobra tiempo ese día: lo próximo sin hacer del mismo plan y, si no hay,
- * de otro plan. Solo cuenta lo que es de un plan: una clase de manejo o la mudanza tienen su día.
- */
-export function spareFor(items: WeekItem[], date: string): WeekItem | null {
-  const later = items.filter(i => i.date > date && i.plan_id != null && !i.done_at)
-  const mine = new Set(items.filter(i => i.date === date).map(i => i.plan_id))
-  return later.find(i => mine.has(i.plan_id)) ?? later[0] ?? null
-}

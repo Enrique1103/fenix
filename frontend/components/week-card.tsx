@@ -7,7 +7,7 @@ import { isoDate } from "@/lib/api"
 import { weekStart } from "@/lib/review"
 import { getPlans, longDate, type Plan } from "@/lib/plans"
 import {
-  getWeekItems, createWeekItem, updateWeekItem, deleteWeekItem, toggleStep, toggleAll, spareFor,
+  getWeekItems, createWeekItem, updateWeekItem, deleteWeekItem, toggleStep, toggleAll,
   type WeekItem, type WeekDraft,
 } from "@/lib/week"
 
@@ -57,8 +57,6 @@ export default function WeekCard() {
 
   const title = from === isoDate(thisWeek) ? "Esta semana" : from === isoDate(nextWeek) ? "La próxima semana" : "Semana"
   const selIndex = dates.indexOf(sel)
-  const spare = spareFor(items, sel)
-  const dayDone = of(sel).length > 0 && of(sel).every(i => i.done_at)
 
   return (
     <section aria-label={title} className="gc p-4 md:p-5">
@@ -116,15 +114,6 @@ export default function WeekCard() {
             <WeekSteps item={item} onChange={d => patch(item, d)} />
           </div>
         ))}
-        {!form && of(sel).length > 0 && (spare || dayDone) && (
-          <div className="rounded-xl bg-amber-400/10 px-4 py-3 text-[15px] text-zinc-100">
-            {spare ? <>
-              <span className="font-semibold text-amber-200">{dayDone ? "Cumpliste. ¿Te sobra tiempo?" : "Si te sobra tiempo:"}</span>{" "}
-              adelanta lo del {DAYS[dates.indexOf(spare.date)].toLowerCase()},{" "}
-              <button onClick={() => setDaySel(spare.date)} className="font-semibold underline underline-offset-2 text-left">{spare.title}</button>.
-            </> : <><span className="font-semibold text-amber-200">Cumpliste.</span> No queda nada para adelantar esta semana. Descansa.</>}
-          </div>
-        )}
         {form ? (
           <WeekForm key={form.item?.id ?? "new"} item={form.item} date={form.date} dates={[...dates, ...Array.from({ length: 7 }, (_, i) => isoDate(plus(start, i + 7)))]} plans={plans}
             onCancel={() => setForm(null)}
