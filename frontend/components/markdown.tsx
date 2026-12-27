@@ -1,11 +1,12 @@
 import { Fragment } from "react"
-import { isDone, isTask, taskText } from "@/lib/plan-md"
+import { isDone, isTask, isTaskLine, taskText } from "@/lib/plan-md"
 
 // Muestra el texto de un plan. Solo lo que usan los planes: títulos, listas, casillas, tablas,
 // citas, código, negrita y enlaces. Nunca se inserta HTML del texto.
 
 function inline(s: string): React.ReactNode[] {
-  return s.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g).map((p, i) => {
+  return s.split(/(~~[^~]+~~|\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g).map((p, i) => {
+    if (/^~~.+~~$/.test(p)) return <s key={i} className="text-zinc-400">{p.slice(2, -2)}</s>
     if (/^\*\*.+\*\*$/.test(p)) return <strong key={i} className="font-semibold text-zinc-100">{p.slice(2, -2)}</strong>
     if (/^`.+`$/.test(p)) return <code key={i} className="rounded bg-zinc-900 border border-zinc-700 px-1 py-0.5 text-[0.9em] break-words">{p.slice(1, -1)}</code>
     if (/^\*[^*]+\*$/.test(p)) return <em key={i}>{p.slice(1, -1)}</em>
@@ -18,7 +19,7 @@ function inline(s: string): React.ReactNode[] {
 const BULLET = /^\s*[-*+]\s+(?!\[[ xX]\]\s)/
 const NUMBER = /^\s*\d+[.)]\s+(?!\[[ xX]\]\s)/
 const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim())
-const starts = (l: string) => isTask(l) || BULLET.test(l) || NUMBER.test(l) || /^#{1,6}\s/.test(l) || /^\s*(```|~~~)/.test(l) || /^\s*>/.test(l) || /^\s*\|/.test(l) || /^\s*(-{3,}|\*{3,})\s*$/.test(l)
+const starts = (l: string) => isTaskLine(l) || BULLET.test(l) || NUMBER.test(l) || /^#{1,6}\s/.test(l) || /^\s*(```|~~~)/.test(l) || /^\s*>/.test(l) || /^\s*\|/.test(l) || /^\s*(-{3,}|\*{3,})\s*$/.test(l)
 const indent = (l: string) => Math.min(3, Math.floor((/^\s*/.exec(l)?.[0].replace(/\t/g, "  ").length ?? 0) / 2)) * 22
 
 export default function Markdown({ lines, onToggle }: { lines: string[]; onToggle?: (text: string, done: boolean) => void }) {
@@ -35,11 +36,12 @@ export default function Markdown({ lines, onToggle }: { lines: string[]; onToggl
       i++
       out.push(<pre key={key} className="overflow-x-auto rounded-xl bg-zinc-900 border border-zinc-700 p-3 text-[13px] text-zinc-200">{code.join("\n")}</pre>); continue
     }
-    if (isTask(l)) {
+    if (isTaskLine(l)) {
       const rows: string[] = []
-      while (i < lines.length && isTask(lines[i])) rows.push(lines[i++])
+      while (i < lines.length && isTaskLine(lines[i])) rows.push(lines[i++])
       out.push(<ul key={key}>{rows.map((r, n) => {
         const done = isDone(r), text = r.replace(/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s+/, "")
+        if (!isTask(r)) return <li key={n} style={{ paddingLeft: indent(r) + 32 }} className="py-2.5 text-[15px] leading-relaxed text-zinc-300 break-words">{inline(text)}</li>
         return (
           <li key={n} style={{ paddingLeft: indent(r) }}>
             <label className="flex items-start gap-3 min-h-11 py-2.5 cursor-pointer">

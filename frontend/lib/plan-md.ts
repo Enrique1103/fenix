@@ -13,22 +13,35 @@ export interface MdSection {
 export interface MdPlan { title: string; lines: string[]; sections: MdSection[]; done: number; total: number }
 
 const TASK = /^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\]\s+)(.*)$/
+/** Tarea tachada: quedó descartada, se ve pero no cuenta. */
+const DROPPED = /^~~/
 const FENCE = /^\s*(```|~~~)/
 
-export const isTask = (line: string) => TASK.test(line)
+export const isTaskLine = (line: string) => TASK.test(line)
+export const isTask = (line: string) => { const m = TASK.exec(line); return !!m && !DROPPED.test(m[4]) }
 export const isDone = (line: string) => /[xX]/.test(TASK.exec(line)?.[2] ?? "")
 /** El texto de una línea sin las marcas de negrita, código o enlace. */
-export const plain = (s: string) => s.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*`]/g, "").trim()
+export const plain = (s: string) => s.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*`]|~~/g, "").trim()
 export const taskText = (line: string) => plain(TASK.exec(line)?.[4] ?? "")
 const setTask = (line: string, done: boolean) => line.replace(TASK, (_, a, __, b, c) => `${a}${done ? "x" : " "}${b}${c}`)
 const split = (body: string) => body.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n")
 
-/** Separa el texto en secciones: cada título "##" es una, y "#" las agrupa. */
+/** Separa el texto en secciones: cada título "##" es una, y "#" las agrupa. En una etapa sin "##", las secciones son los "###". */
 export function parsePlan(body: string): MdPlan {
   const lines = split(body)
   const all: MdSection[] = []
   let title = "", chapter = "", fence = false
   let cur: MdSection = { chapter: "", title: "", from: 0, to: 0, done: 0, total: 0 }
+  // Las etapas ("#") que tienen "##" adentro.
+  const withH2 = new Set<number>()
+  let h1 = -1, f = false
+  lines.forEach((l, i) => {
+    if (FENCE.test(l)) { f = !f; return }
+    if (f) return
+    if (/^#\s/.test(l)) h1 = i
+    else if (/^##\s/.test(l)) withH2.add(h1)
+  })
+  h1 = -1
   const close = (at: number) => {
     cur.to = at
     const text = lines.slice(cur.from, at).some(l => l.trim() && !/^\s*(-{3,}|\*{3,})\s*$/.test(l))
@@ -37,8 +50,9 @@ export function parsePlan(body: string): MdPlan {
   lines.forEach((l, i) => {
     if (FENCE.test(l)) { fence = !fence; return }
     if (fence) return
-    const h = /^(#{1,2})\s+(.+?)\s*#*$/.exec(l)
-    if (h) {
+    const h = /^(#{1,3})\s+(.+?)\s*#*$/.exec(l)
+    if (h && h[1].length === 1) h1 = i
+    if (h && (h[1].length < 3 || (h1 >= 0 && !withH2.has(h1)))) {
       close(i)
       const t = plain(h[2])
       if (h[1].length === 1) {
